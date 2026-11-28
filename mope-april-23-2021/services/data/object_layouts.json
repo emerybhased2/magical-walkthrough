@@ -1,0 +1,1717 @@
+{
+ "generated_at": "2026-11-28T22:41:55Z",
+ "source": "phase5/data/gameplay_evidence.json",
+ "objects": {
+  "1": {
+   "default": [],
+   "subtypes": {}
+  },
+  "2": {
+   "default": [],
+   "subtypes": {}
+  },
+  "3": {
+   "default": [],
+   "subtypes": {}
+  },
+  "4": {
+   "default": [],
+   "subtypes": {}
+  },
+  "5": {
+   "default": [],
+   "subtypes": {}
+  },
+  "6": {
+   "default": [],
+   "subtypes": {}
+  },
+  "7": {
+   "default": [],
+   "subtypes": {}
+  },
+  "8": {
+   "default": [],
+   "subtypes": {}
+  },
+  "9": {
+   "default": [],
+   "subtypes": {}
+  },
+  "10": {
+   "default": [
+    [
+     "UInt8",
+     "this.isEmptyLake",
+     0
+    ],
+    [
+     "UInt8",
+     "this.isDeathLake",
+     0
+    ],
+    [
+     "UInt16",
+     "this.n_LakeSize",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "11": {
+   "default": [],
+   "subtypes": {}
+  },
+  "12": {
+   "default": [],
+   "subtypes": {}
+  },
+  "13": {
+   "default": [],
+   "subtypes": {}
+  },
+  "14": {
+   "default": [
+    [
+     "UInt8",
+     "this.specType",
+     0
+    ],
+    [
+     "UInt8",
+     "this.specType2",
+     0
+    ],
+    [
+     "UInt8",
+     "this.skinThemeID",
+     0
+    ],
+    [
+     "UInt8",
+     "this.mopeSeasonID",
+     0
+    ]
+   ],
+   "subtypes": {
+    "31": [
+     [
+      "UInt8",
+      "this.specType",
+      0
+     ],
+     [
+      "UInt8",
+      "this.specType2",
+      0
+     ],
+     [
+      "UInt8",
+      "this.skinThemeID",
+      0
+     ],
+     [
+      "UInt8",
+      "this.mopeSeasonID",
+      0
+     ]
+    ],
+    "59": [
+     [
+      "UInt8",
+      "this.specType",
+      0
+     ],
+     [
+      "UInt8",
+      "this.specType2",
+      0
+     ],
+     [
+      "UInt8",
+      "this.skinThemeID",
+      0
+     ],
+     [
+      "UInt8",
+      "this.mopeSeasonID",
+      0
+     ]
+    ],
+    "62": [
+     [
+      "UInt8",
+      "this.specType",
+      0
+     ],
+     [
+      "UInt8",
+      "this.specType2",
+      0
+     ],
+     [
+      "UInt8",
+      "this.skinThemeID",
+      0
+     ],
+     [
+      "UInt8",
+      "this.mopeSeasonID",
+      0
+     ],
+     [
+      "UInt8",
+      "this.aniSpecies",
+      0
+     ]
+    ],
+    "68": [
+     [
+      "UInt8",
+      "this.specType",
+      0
+     ],
+     [
+      "UInt8",
+      "this.specType2",
+      0
+     ],
+     [
+      "UInt8",
+      "this.skinThemeID",
+      0
+     ],
+     [
+      "UInt8",
+      "this.mopeSeasonID",
+      0
+     ],
+     [
+      "UInt8",
+      "this.fightType",
+      0
+     ],
+     [
+      "UInt8",
+      "this.arenaState",
+      0
+     ],
+     [
+      "UInt8",
+      "this.rounds",
+      0
+     ],
+     [
+      "String",
+      "this.p1",
+      ""
+     ],
+     [
+      "String",
+      "this.p2",
+      ""
+     ],
+     [
+      "UInt8",
+      "this.arenaModeType",
+      0
+     ],
+     [
+      "UInt8",
+      "this.p1Wins",
+      0
+     ],
+     [
+      "UInt8",
+      "this.p2Wins",
+      0
+     ],
+     [
+      "UInt16",
+      "this.fightNumber",
+      0
+     ],
+     [
+      "UInt16",
+      "_0x19f142",
+      0
+     ],
+     [
+      "UInt8",
+      "this.climaxType",
+      0
+     ],
+     [
+      "UInt8",
+      "this.canPush",
+      0
+     ],
+     [
+      "UInt8",
+      "this.canDash",
+      0
+     ]
+    ],
+    "86": [
+     [
+      "UInt8",
+      "this.specType",
+      0
+     ],
+     [
+      "UInt8",
+      "this.specType2",
+      0
+     ],
+     [
+      "UInt8",
+      "this.skinThemeID",
+      0
+     ],
+     [
+      "UInt8",
+      "this.mopeSeasonID",
+      0
+     ]
+    ],
+    "87": [
+     [
+      "UInt8",
+      "this.specType",
+      0
+     ],
+     [
+      "UInt8",
+      "this.specType2",
+      0
+     ],
+     [
+      "UInt8",
+      "this.skinThemeID",
+      0
+     ],
+     [
+      "UInt8",
+      "this.mopeSeasonID",
+      0
+     ]
+    ],
+    "92": [
+     [
+      "UInt8",
+      "this.specType",
+      0
+     ],
+     [
+      "UInt8",
+      "this.specType2",
+      0
+     ],
+     [
+      "UInt8",
+      "this.skinThemeID",
+      0
+     ],
+     [
+      "UInt8",
+      "this.mopeSeasonID",
+      0
+     ],
+     [
+      "UInt8",
+      "this.state",
+      0
+     ],
+     [
+      "UInt8",
+      "_0x3d1f36",
+      0
+     ],
+     [
+      "UInt8",
+      "this.webType",
+      0
+     ]
+    ],
+    "101": [
+     [
+      "UInt8",
+      "this.alpha",
+      0
+     ]
+    ],
+    "102": [
+     [
+      "UInt8",
+      "this.alpha",
+      0
+     ]
+    ],
+    "104": [
+     [
+      "UInt8",
+      "this.alpha",
+      0
+     ]
+    ],
+    "105": [
+     [
+      "UInt8",
+      "this.alpha",
+      0
+     ]
+    ],
+    "112": [
+     [
+      "UInt8",
+      "this.specType",
+      0
+     ],
+     [
+      "UInt8",
+      "this.specType2",
+      0
+     ],
+     [
+      "UInt8",
+      "this.skinThemeID",
+      0
+     ],
+     [
+      "UInt8",
+      "this.mopeSeasonID",
+      0
+     ],
+     [
+      "UInt8",
+      "this.spearState",
+      0
+     ],
+     [
+      "UInt32",
+      "this.victimID",
+      0
+     ],
+     [
+      "UInt8",
+      "this.effect_flying",
+      0
+     ]
+    ],
+    "125": [
+     [
+      "UInt8",
+      "this.specType",
+      0
+     ],
+     [
+      "UInt8",
+      "this.specType2",
+      0
+     ],
+     [
+      "UInt8",
+      "this.skinThemeID",
+      0
+     ],
+     [
+      "UInt8",
+      "this.mopeSeasonID",
+      0
+     ],
+     [
+      "UInt16",
+      "this.alltimeGoals",
+      0
+     ],
+     [
+      "String",
+      "this.goalScorer",
+      ""
+     ],
+     [
+      "UInt8",
+      "this.timer",
+      0
+     ]
+    ],
+    "128": [
+     [
+      "UInt8",
+      "this.specType",
+      0
+     ],
+     [
+      "UInt8",
+      "this.specType2",
+      0
+     ],
+     [
+      "UInt8",
+      "this.skinThemeID",
+      0
+     ],
+     [
+      "UInt8",
+      "this.mopeSeasonID",
+      0
+     ]
+    ],
+    "144": [
+     [
+      "UInt8",
+      "this.specType",
+      0
+     ],
+     [
+      "UInt8",
+      "this.specType2",
+      0
+     ],
+     [
+      "UInt8",
+      "this.skinThemeID",
+      0
+     ],
+     [
+      "UInt8",
+      "this.mopeSeasonID",
+      0
+     ]
+    ],
+    "145": [
+     [
+      "UInt8",
+      "this.alpha",
+      0
+     ]
+    ]
+   }
+  },
+  "15": {
+   "default": [],
+   "subtypes": {}
+  },
+  "16": {
+   "default": [],
+   "subtypes": {}
+  },
+  "17": {
+   "default": [],
+   "subtypes": {}
+  },
+  "18": {
+   "default": [
+    [
+     "UInt16",
+     "this.speciesType",
+     0
+    ],
+    [
+     "UInt16",
+     "this.speciesSubType",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "19": {
+   "default": [],
+   "subtypes": {}
+  },
+  "20": {
+   "default": [],
+   "subtypes": {}
+  },
+  "21": {
+   "default": [],
+   "subtypes": {}
+  },
+  "22": {
+   "default": [],
+   "subtypes": {}
+  },
+  "23": {
+   "default": [],
+   "subtypes": {}
+  },
+  "24": {
+   "default": [],
+   "subtypes": {}
+  },
+  "25": {
+   "default": [],
+   "subtypes": {}
+  },
+  "26": {
+   "default": [],
+   "subtypes": {}
+  },
+  "27": {
+   "default": [],
+   "subtypes": {}
+  },
+  "28": {
+   "default": [],
+   "subtypes": {}
+  },
+  "29": {
+   "default": [],
+   "subtypes": {}
+  },
+  "30": {
+   "default": [],
+   "subtypes": {}
+  },
+  "31": {
+   "default": [],
+   "subtypes": {}
+  },
+  "32": {
+   "default": [],
+   "subtypes": {}
+  },
+  "33": {
+   "default": [],
+   "subtypes": {}
+  },
+  "34": {
+   "default": [],
+   "subtypes": {}
+  },
+  "35": {
+   "default": [],
+   "subtypes": {}
+  },
+  "36": {
+   "default": [],
+   "subtypes": {}
+  },
+  "37": {
+   "default": [],
+   "subtypes": {}
+  },
+  "38": {
+   "default": [],
+   "subtypes": {}
+  },
+  "39": {
+   "default": [],
+   "subtypes": {}
+  },
+  "40": {
+   "default": [],
+   "subtypes": {}
+  },
+  "42": {
+   "default": [
+    [
+     "UInt8",
+     "this.maxLvl",
+     0
+    ],
+    [
+     "UInt8",
+     "this.shakeStart",
+     0
+    ],
+    [
+     "UInt8",
+     "this.shakeEnd",
+     0
+    ],
+    [
+     "UInt16",
+     "this.eruption",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "44": {
+   "default": [],
+   "subtypes": {}
+  },
+  "46": {
+   "default": [],
+   "subtypes": {}
+  },
+  "47": {
+   "default": [],
+   "subtypes": {}
+  },
+  "48": {
+   "default": [],
+   "subtypes": {}
+  },
+  "49": {
+   "default": [],
+   "subtypes": {}
+  },
+  "50": {
+   "default": [],
+   "subtypes": {}
+  },
+  "51": {
+   "default": [],
+   "subtypes": {}
+  },
+  "52": {
+   "default": [],
+   "subtypes": {}
+  },
+  "53": {
+   "default": [],
+   "subtypes": {}
+  },
+  "54": {
+   "default": [],
+   "subtypes": {}
+  },
+  "55": {
+   "default": [],
+   "subtypes": {}
+  },
+  "56": {
+   "default": [],
+   "subtypes": {}
+  },
+  "57": {
+   "default": [
+    [
+     "UInt8",
+     "this.webTransparency",
+     0
+    ],
+    [
+     "UInt8",
+     "this.webType",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "58": {
+   "default": [],
+   "subtypes": {}
+  },
+  "59": {
+   "default": [],
+   "subtypes": {}
+  },
+  "60": {
+   "default": [],
+   "subtypes": {}
+  },
+  "61": {
+   "default": [],
+   "subtypes": {}
+  },
+  "62": {
+   "default": [],
+   "subtypes": {}
+  },
+  "63": {
+   "default": [],
+   "subtypes": {}
+  },
+  "64": {
+   "default": [],
+   "subtypes": {}
+  },
+  "65": {
+   "default": [],
+   "subtypes": {}
+  },
+  "66": {
+   "default": [
+    [
+     "UInt32",
+     "this.mommyID",
+     0
+    ],
+    [
+     "UInt8",
+     "this.speciesType",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "67": {
+   "default": [],
+   "subtypes": {}
+  },
+  "68": {
+   "default": [],
+   "subtypes": {}
+  },
+  "69": {
+   "default": [],
+   "subtypes": {}
+  },
+  "70": {
+   "default": [
+    [
+     "UInt16",
+     "this.speciesType",
+     0
+    ],
+    [
+     "UInt16",
+     "this.speciesSubType",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "71": {
+   "default": [],
+   "subtypes": {}
+  },
+  "72": {
+   "default": [],
+   "subtypes": {}
+  },
+  "74": {
+   "default": [
+    [
+     "UInt8",
+     "this.spawnedFromDeadAni",
+     0
+    ],
+    [
+     "UInt16",
+     "this.animalType",
+     0
+    ],
+    [
+     "UInt8",
+     "this.animalHomeBiome",
+     0
+    ],
+    [
+     "String",
+     "_0x4ada8b",
+     ""
+    ],
+    [
+     "UInt8",
+     "this.fadeAway",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "75": {
+   "default": [
+    [
+     "UInt8",
+     "this.chilliType",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "76": {
+   "default": [
+    [
+     "UInt32",
+     "this.shrinkRad",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "78": {
+   "default": [
+    [
+     "UInt8",
+     "this.stoneIncentive",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "79": {
+   "default": [],
+   "subtypes": {}
+  },
+  "80": {
+   "default": [
+    [
+     "UInt8",
+     "this.speciesType",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "81": {
+   "default": [],
+   "subtypes": {}
+  },
+  "82": {
+   "default": [],
+   "subtypes": {}
+  },
+  "83": {
+   "default": [],
+   "subtypes": {}
+  },
+  "84": {
+   "default": [],
+   "subtypes": {}
+  },
+  "85": {
+   "default": [],
+   "subtypes": {}
+  },
+  "86": {
+   "default": [],
+   "subtypes": {}
+  },
+  "87": {
+   "default": [],
+   "subtypes": {}
+  },
+  "88": {
+   "default": [
+    [
+     "BitGroup",
+     "_0x5ad18e",
+     0
+    ],
+    [
+     "UInt16",
+     "this.anchor_x",
+     0
+    ],
+    [
+     "UInt16",
+     "this.anchor_y",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "89": {
+   "default": [],
+   "subtypes": {}
+  },
+  "90": {
+   "default": [],
+   "subtypes": {}
+  },
+  "91": {
+   "default": [],
+   "subtypes": {}
+  },
+  "92": {
+   "default": [],
+   "subtypes": {}
+  },
+  "93": {
+   "default": [],
+   "subtypes": {}
+  },
+  "95": {
+   "default": [],
+   "subtypes": {}
+  },
+  "96": {
+   "default": [],
+   "subtypes": {}
+  },
+  "97": {
+   "default": [],
+   "subtypes": {}
+  },
+  "98": {
+   "default": [],
+   "subtypes": {}
+  },
+  "99": {
+   "default": [],
+   "subtypes": {}
+  },
+  "100": {
+   "default": [
+    [
+     "UInt8",
+     "this.isOasisWater",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "101": {
+   "default": [
+    [
+     "UInt16",
+     "this.foodType",
+     0
+    ],
+    [
+     "UInt8",
+     "this.canopy",
+     0
+    ],
+    [
+     "UInt8",
+     "this.eventType",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "102": {
+   "default": [],
+   "subtypes": {}
+  },
+  "103": {
+   "default": [
+    [
+     "UInt8",
+     "this.showDevilFace",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "104": {
+   "default": [],
+   "subtypes": {}
+  },
+  "105": {
+   "default": [
+    [
+     "UInt8",
+     "this.alpha",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "106": {
+   "default": [],
+   "subtypes": {}
+  },
+  "107": {
+   "default": [],
+   "subtypes": {}
+  },
+  "108": {
+   "default": [],
+   "subtypes": {}
+  },
+  "109": {
+   "default": [],
+   "subtypes": {}
+  },
+  "110": {
+   "default": [],
+   "subtypes": {}
+  },
+  "111": {
+   "default": [],
+   "subtypes": {}
+  },
+  "112": {
+   "default": [],
+   "subtypes": {}
+  },
+  "113": {
+   "default": [],
+   "subtypes": {}
+  },
+  "114": {
+   "default": [
+    [
+     "UInt16",
+     "this.startRad",
+     0
+    ],
+    [
+     "UInt8",
+     "this.webState",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "115": {
+   "default": [
+    [
+     "UInt16",
+     "this.startRad",
+     0
+    ],
+    [
+     "UInt8",
+     "this.webState",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "116": {
+   "default": [],
+   "subtypes": {}
+  },
+  "117": {
+   "default": [
+    [
+     "UInt8",
+     "this.segmentNum",
+     0
+    ],
+    [
+     "UInt8",
+     "this.animalSpecies",
+     0
+    ],
+    [
+     "UInt8",
+     "this.animalSubSpecies",
+     0
+    ],
+    [
+     "UInt8",
+     "this.animalPremiumSkin",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "118": {
+   "default": [],
+   "subtypes": {}
+  },
+  "119": {
+   "default": [],
+   "subtypes": {}
+  },
+  "121": {
+   "default": [],
+   "subtypes": {}
+  },
+  "122": {
+   "default": [],
+   "subtypes": {}
+  },
+  "123": {
+   "default": [],
+   "subtypes": {}
+  },
+  "125": {
+   "default": [
+    [
+     "UInt8",
+     "this.foodType",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "126": {
+   "default": [],
+   "subtypes": {}
+  },
+  "127": {
+   "default": [],
+   "subtypes": {}
+  },
+  "128": {
+   "default": [],
+   "subtypes": {
+    "1": [],
+    "2": [],
+    "4": [],
+    "5": []
+   }
+  },
+  "129": {
+   "default": [
+    [
+     "UInt32",
+     "this.optionID",
+     0
+    ],
+    [
+     "String",
+     "_0x9ab38d",
+     ""
+    ]
+   ],
+   "subtypes": {}
+  },
+  "130": {
+   "default": [
+    [
+     "String",
+     "_0x1e7ad3",
+     ""
+    ],
+    [
+     "String",
+     "_0x36c12d",
+     ""
+    ],
+    [
+     "UInt8",
+     "_0x974095",
+     0
+    ],
+    [
+     "BitGroup",
+     "_0x3e3292",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "131": {
+   "default": [
+    [
+     "UInt8",
+     "this.isRolling",
+     0
+    ],
+    [
+     "UInt8",
+     "this.pumpkinType",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "132": {
+   "default": [],
+   "subtypes": {}
+  },
+  "133": {
+   "default": [],
+   "subtypes": {}
+  },
+  "134": {
+   "default": [],
+   "subtypes": {}
+  },
+  "135": {
+   "default": [],
+   "subtypes": {}
+  },
+  "136": {
+   "default": [],
+   "subtypes": {}
+  },
+  "137": {
+   "default": [],
+   "subtypes": {}
+  },
+  "138": {
+   "default": [],
+   "subtypes": {}
+  },
+  "139": {
+   "default": [],
+   "subtypes": {}
+  },
+  "140": {
+   "default": [],
+   "subtypes": {}
+  },
+  "141": {
+   "default": [],
+   "subtypes": {}
+  },
+  "142": {
+   "default": [
+    [
+     "UInt8",
+     "this.foodType",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "143": {
+   "default": [
+    [
+     "UInt8",
+     "this.giftColor",
+     0
+    ],
+    [
+     "UInt8",
+     "this.giftType",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "144": {
+   "default": [
+    [
+     "UInt8",
+     "this.floaterType",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "145": {
+   "default": [
+    [
+     "UInt8",
+     "this.isRolling",
+     0
+    ],
+    [
+     "UInt8",
+     "this.pumpkinType",
+     0
+    ],
+    [
+     "UInt8",
+     "this.isFloating",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "146": {
+   "default": [
+    [
+     "UInt8",
+     "this.isClosed",
+     0
+    ],
+    [
+     "UInt8",
+     "this.umbrellaType",
+     0
+    ],
+    [
+     "UInt8",
+     "this.umbrellaColor",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "147": {
+   "default": [
+    [
+     "UInt8",
+     "this.isRect",
+     0
+    ],
+    [
+     "String",
+     "this.biomeColor",
+     ""
+    ],
+    [
+     "UInt16",
+     "this.biome",
+     0
+    ],
+    [
+     "BitGroup",
+     "_0x481c1d",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "148": {
+   "default": [
+    [
+     "UInt8",
+     "this.alpha",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "149": {
+   "default": [
+    [
+     "UInt8",
+     "this.alpha",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "150": {
+   "default": [],
+   "subtypes": {}
+  },
+  "151": {
+   "default": [],
+   "subtypes": {}
+  },
+  "152": {
+   "default": [
+    [
+     "UInt32",
+     "this.playerID",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "153": {
+   "default": [],
+   "subtypes": {}
+  },
+  "154": {
+   "default": [],
+   "subtypes": {}
+  },
+  "155": {
+   "default": [],
+   "subtypes": {}
+  },
+  "157": {
+   "default": [],
+   "subtypes": {}
+  },
+  "158": {
+   "default": [
+    [
+     "UInt16",
+     "this.speciesType",
+     0
+    ],
+    [
+     "UInt16",
+     "this.speciesSubType",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "159": {
+   "default": [
+    [
+     "UInt16",
+     "this.speciesType",
+     0
+    ],
+    [
+     "UInt16",
+     "this.speciesSubType",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "160": {
+   "default": [
+    [
+     "UInt8",
+     "this.foodType",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "161": {
+   "default": [
+    [
+     "UInt8",
+     "this.alpha",
+     0
+    ]
+   ],
+   "subtypes": {}
+  },
+  "162": {
+   "default": [],
+   "subtypes": {}
+  },
+  "163": {
+   "default": [],
+   "subtypes": {}
+  },
+  "164": {
+   "default": [],
+   "subtypes": {}
+  },
+  "165": {
+   "default": [
+    [
+     "UInt8",
+     "this.biomeType",
+     0
+    ],
+    [
+     "UInt8",
+     "this.isRolling",
+     0
+    ],
+    [
+     "UInt8",
+     "this.isFloating",
+     0
+    ]
+   ],
+   "subtypes": {}
+  }
+ },
+ "animals": {
+  "1": [],
+  "2": [],
+  "3": [],
+  "4": [],
+  "5": [],
+  "6": [],
+  "7": [],
+  "8": [],
+  "9": [],
+  "10": [],
+  "11": [
+   [
+    "UInt8",
+    "this.isCamouflage",
+    0
+   ]
+  ],
+  "12": [],
+  "13": [],
+  "14": [],
+  "15": [],
+  "16": [],
+  "17": [],
+  "18": [],
+  "19": [],
+  "20": [],
+  "21": [],
+  "22": [],
+  "23": [],
+  "24": [],
+  "25": [],
+  "26": [],
+  "27": [],
+  "28": [],
+  "29": [
+   [
+    "UInt8",
+    "_0x3f10ea",
+    0
+   ]
+  ],
+  "30": [],
+  "31": [],
+  "32": [
+   [
+    "UInt8",
+    "this.isTransforming",
+    0
+   ]
+  ],
+  "33": [],
+  "34": [],
+  "35": [],
+  "36": [],
+  "37": [],
+  "38": [],
+  "39": [],
+  "40": [],
+  "41": [],
+  "42": [],
+  "43": [],
+  "44": [],
+  "45": [],
+  "46": [],
+  "47": [],
+  "48": [],
+  "49": [],
+  "50": [],
+  "51": [],
+  "52": [],
+  "53": [],
+  "54": [],
+  "55": [
+   [
+    "UInt32",
+    "this.mommyID",
+    0
+   ]
+  ],
+  "56": [],
+  "57": [],
+  "58": [
+   [
+    "UInt8",
+    "this.isAttacking",
+    0
+   ]
+  ],
+  "59": [],
+  "60": [],
+  "61": [],
+  "62": [],
+  "63": [],
+  "64": [],
+  "65": [],
+  "66": [],
+  "67": [],
+  "68": [],
+  "69": [
+   [
+    "UInt32",
+    "this.mommyID",
+    0
+   ]
+  ],
+  "70": [],
+  "71": [],
+  "72": [
+   [
+    "UInt8",
+    "crystalCount",
+    0
+   ]
+  ],
+  "73": [],
+  "74": [],
+  "75": [],
+  "76": [],
+  "77": [
+   [
+    "UInt8",
+    "_0x55381e",
+    0
+   ]
+  ],
+  "78": [],
+  "79": [],
+  "80": [],
+  "81": [],
+  "82": [],
+  "83": [],
+  "84": [],
+  "85": [],
+  "86": [],
+  "87": [],
+  "88": [],
+  "89": [],
+  "90": [],
+  "91": [],
+  "92": [],
+  "93": [],
+  "94": [
+   [
+    "UInt8",
+    "_0x5d4e48",
+    0
+   ],
+   [
+    "UInt8",
+    "this.lickSide",
+    0
+   ],
+   [
+    "UInt8",
+    "this.lickedAmt",
+    0
+   ]
+  ],
+  "95": [
+   [
+    "UInt8",
+    "this.poison",
+    0
+   ]
+  ],
+  "96": [
+   [
+    "UInt8",
+    "this.isGliding",
+    0
+   ]
+  ],
+  "97": [],
+  "98": [],
+  "99": [],
+  "100": [],
+  "101": [
+   [
+    "UInt8",
+    "this.isTransforming",
+    0
+   ],
+   [
+    "UInt8",
+    "this.isCamouflage",
+    0
+   ],
+   [
+    "UInt16",
+    "this.carrotAlpha",
+    0
+   ],
+   [
+    "UInt8",
+    "this.lights",
+    0
+   ]
+  ],
+  "102": [],
+  "103": [
+   [
+    "UInt32",
+    "this.santaID",
+    0
+   ],
+   [
+    "UInt8",
+    "this.rowNumber",
+    0
+   ],
+   [
+    "UInt8",
+    "this.isRudolph",
+    0
+   ],
+   [
+    "UInt16",
+    "this.startRad",
+    0
+   ],
+   [
+    "UInt16",
+    "this.curRad",
+    0
+   ]
+  ],
+  "105": [],
+  "106": [],
+  "107": [],
+  "108": [],
+  "109": [],
+  "110": [],
+  "111": [],
+  "112": [],
+  "113": [],
+  "114": [],
+  "121": []
+ },
+ "unresolved": [
+  "animal:76 _0x8c0531: ['this.customUpdatedProperty']",
+  "animal:89 _0x26f276: ['this.customUpdatedProperty']",
+  "animal:98 _0x1ff28a: ['this.customUpdatedProperty']",
+  "animal:103 _0x3a9446: ['this.readInfo']",
+  "object:78 _0x54eee1: ['this.readUpdatedProperty', 'this.readUpdatedProperty', 'this.readUpdatedProperty', 'this.readUpdatedProperty']",
+  "object:106 _0x4fedbe: ['this.readUpdatedProperty', 'this.readUpdatedProperty', 'this.readUpdatedProperty']",
+  "object:128:2 _0x40e1f7: ['this.readBaseData']",
+  "object:128:5 _0x1a4a75: ['this.readBaseData']",
+  "object:152 _0x23f0f: ['this.readUpdatedProperty', 'this.readUpdatedProperty']",
+  "object:154 _0xc8112f: ['this.readUpdatedProperty', 'this.readUpdatedProperty']"
+ ]
+}

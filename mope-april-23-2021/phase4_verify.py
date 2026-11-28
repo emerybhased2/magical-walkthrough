@@ -36,7 +36,7 @@ sys.path.insert(0, str(PROJECT))
 
 from services import common
 from services.account_store import INFINITE_BALANCE  # noqa: E402
-from phase3_verify import BRIDGE_JS, KEEP_CONSOLE_JS, Bridge, Checks, localstack, sync_playwright  # noqa: E402
+from phase3_verify import BRIDGE_JS, KEEP_CONSOLE_JS, Bridge, Checks, localstack, sync_playwright, launch_chromium  # noqa: E402
 
 VERSION = "1.0.0"
 
@@ -116,7 +116,7 @@ def api_checks(config: dict, checks: Checks) -> None:
 
 def browser_checks(config: dict, checks: Checks) -> None:
     with sync_playwright() as p:
-        browser = p.chromium.launch(args=[f"--host-resolver-rules=MAP {config['public_host']} 127.0.0.1"])
+        browser = launch_chromium(p, args=[f"--host-resolver-rules=MAP {config['public_host']} 127.0.0.1"])
 
         # B1-B4: register on the local page, play signed in, open the shop, log out
         client = ClientPage(browser, config)

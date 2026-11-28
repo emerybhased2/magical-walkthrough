@@ -22,6 +22,10 @@ in updates, creation angles UInt8 degrees/2, update angles UInt16 degrees*182.
 
 from __future__ import annotations
 
+import json
+from functools import lru_cache
+from pathlib import Path
+
 from services.common import PacketReader, PacketWriter
 
 OP_ALIVE = 6
@@ -52,6 +56,25 @@ PROP_BIOME = 66     # UInt8
 
 ANIMAL_FLAG_BITS = 52   # base (hurt, flying) + 50 animal flags; +1 only when isDevMode (L10594)
 BASE_FLAG_BITS = 2
+# _0x3447b6.readUpdatedFlags (L10601): after the base pair (hurt, flying) the animal reads these 49
+# flags in this order, then flag_eff_electroStun (and flag_hideDevPrint before it in dev mode only).
+ANIMAL_FLAGS = [
+    "lowWat", "underWater", "usingDiveAbility", "eff_invincible", "usingAbility", "tailBitten", "eff_stunned",
+    "iceSliding", "eff_frozen", "eff_onFire", "eff_healing", "eff_poison", "constricted", "webStuck", "stealth",
+    "eff_bleeding", "flying", "isGrabbed", "eff_aniInClaws", "eff_stunk", "cold", "inWater", "inLava",
+    "canClimbHill", "isClimbingHill", "isDevMode", "eff_slimed", "eff_wobbling", "eff_hot", "eff_sweatPoisoned",
+    "eff_shivering", "inHidingHole", "eff_grabbedByFlytrap", "eff_aloeveraHealing", "eff_tossedInAir",
+    "eff_isOnSpiderWeb", "fliesLikeDragon", "eff_isInMud", "eff_statue", "eff_isOnTree", "eff_isUnderTree",
+    "speared", "eff_dirty", "eff_virusInfection", "eff_wearingMask", "eff_sanitized", "viewing1v1Invite",
+    "can1v1", "isInArena", "eff_electroStun"]
+# Flags that make the client read extra properties on appear (webStuck, isInArena, isDevMode): never sent.
+UNSAFE_APPEAR_FLAGS = {"webStuck", "isInArena", "isDevMode"}
+
+
+def animal_flags(obj) -> list[bool]:
+    """BitGroup for an animal: [hurt, flying(base)] + ANIMAL_FLAGS, from obj.flags (a set of names)."""
+    flags = set(getattr(obj, "flags", None) or ()) - UNSAFE_APPEAR_FLAGS
+    return [bool(getattr(obj, "hurt", False)), False] + [name in flags for name in ANIMAL_FLAGS]
 
 
 def bit_group(bools: list[bool]) -> bytes:
@@ -136,8 +159,86 @@ def msg_minimap(game_width: int, game_height: int, season: int = 1, groups: list
 
 # -- world update ----------------------------------------------------------------------
 
+# -- appear layouts (Phase 7, task 30A) ------------------------------------------------------
+# services/data/object_layouts.json is written by extract_object_layouts.py from the evidence
+# ledger; phase7_verify.py proves every layout against the real client.
+LAYOUTS_PATH = Path(__file__).resolve().parent / "data" / "object_layouts.json"
+
+
+@lru_cache(maxsize=1)
+def layouts() -> dict:
+    try:
+        return json.loads(LAYOUTS_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"objects": {}, "animals": {}}
+
+
+def object_layout(otype: int, subtype: int = 0) -> list:
+    slot = layouts()["objects"].get(str(otype))
+    if not slot:
+        return []
+    if otype in CUSTOM_SUBTYPE_OTYPES and str(subtype) in slot.get("subtypes", {}):
+        return slot["subtypes"][str(subtype)]
+    return slot.get("default", [])
+
+
+def animal_layout(animal_type: int) -> list:
+    return layouts()["animals"].get(str(animal_type), [])
+
+
+def write_fields(w: PacketWriter, layout: list, values: dict) -> None:
+    """Write one layout: [op, client property, default] per field (op 'Pad' = default zero bytes)."""
+    for op, name, default in layout:
+        value = values.get(name, default)
+        if op == "UInt8":
+            w.u8(int(value) & 0xFF)
+        elif op == "UInt16":
+            w.u16(int(value) & 0xFFFF)
+        elif op == "Int16":
+            w.i16(int(value))
+        elif op == "UInt32":
+            w.u32(int(value) & 0xFFFFFFFF)
+        elif op == "String":
+            w.string_s2c(str(value or ""))
+        elif op == "BitGroup":
+            w.buf += bit_group(list(value) if isinstance(value, (list, tuple)) else [])
+        elif op == "Pad":
+            w.buf += bytes(int(default))
+        else:
+            raise ValueError(f"unknown layout op {op}")
+
+
+def read_fields(r: PacketReader, layout: list) -> dict:
+    out = {}
+    for op, name, default in layout:
+        if op == "UInt8":
+            out[name] = r.u8()
+        elif op == "UInt16":
+            out[name] = r.u16()
+        elif op == "Int16":
+            out[name] = r.i16()
+        elif op == "UInt32":
+            out[name] = r.u32()
+        elif op == "String":
+            out[name] = r.string_s2c()
+        elif op == "BitGroup":
+            out[name] = read_bit_group(r)
+        elif op == "Pad":
+            for _ in range(int(default)):
+                r.u8()
+    return out
+
+
+def _fields(obj) -> dict:
+    values = dict(getattr(obj, "fields", None) or {})
+    if obj.otype == OTYPE_PUMPKIN:
+        values.setdefault("this.isRolling", 1 if getattr(obj, "rolling", False) else 0)
+        values.setdefault("this.pumpkinType", int(getattr(obj, "pumpkin_type", 0) or 0))
+    return values
+
+
 def encode_new_object(obj) -> bytes:
-    """worldUpd_readMsgNewlyVisible for the base class and the animal class."""
+    """worldUpd_readMsgNewlyVisible (L8276) + the class's readCustomData_onNewlyVisible."""
     w = PacketWriter().u16(obj.otype)
     if obj.otype in CUSTOM_SUBTYPE_OTYPES:
         w.u16(obj.subtype)
@@ -145,31 +246,32 @@ def encode_new_object(obj) -> bytes:
     season = getattr(obj, "season", 1)
     if obj.otype != OTYPE_ANIMAL:
         w.u8(season).u16(0).u16(0).u16(0)      # mopeSeasonID (L8287), animalType, speciesType, speciesSubType
-    gets_angle = obj.otype == OTYPE_ANIMAL
+    gets_angle = obj.otype == OTYPE_ANIMAL or bool(getattr(obj, "gets_angle", False))
     w.buf += bit_group([False, False, gets_angle, False])   # spawnedBy, isRect, getsAngleUpdate, batchDraw
     w.u8(angle_u8(obj.angle))
-    w.u8(0).u8(0)                              # specType, specType2 (properties 6 and 7)
+    w.u8(getattr(obj, "spec_type", 0)).u8(getattr(obj, "spec_type2", 0))   # properties 6 and 7
     if obj.otype in INNER_RAD_OTYPES:
-        w.u16(_u16(obj.rad * 4))
-    if obj.otype == OTYPE_PUMPKIN:
-        # readCustomData_onNewlyVisible (L24956): UInt8 isRolling, UInt8 pumpkinType ->
-        # ./assets/s/<season>/img/pumpkin/<pumpkinType>/<frame>.png, frames 0-4 while rolling (L24937)
-        w.u8(1 if getattr(obj, "rolling", False) else 0).u8(int(getattr(obj, "pumpkin_type", 0) or 0))
+        w.u16(_u16(getattr(obj, "inner_rad", obj.rad) * 4))
     if obj.otype == OTYPE_ANIMAL:
         w.string_s2c(obj.nick or "")
         # premium skin, skinThemeID, mopeSeasonID, isVip (L10577): the season picks ./assets/s/<season>/
         w.u16(obj.species).u16(obj.sub_species).u8(0).u8(0).u8(season).u8(0)
-        w.buf += bit_group([False] * ANIMAL_FLAG_BITS)
+        w.buf += bit_group(animal_flags(obj))
         w.u16(0)                               # property 63: wins1v1
-        w.u8(0)                                # property 108: teamID
+        w.u8(getattr(obj, "team", 0))          # property 108: teamID
+        write_fields(w, animal_layout(obj.subtype), _fields(obj))
+    else:
+        write_fields(w, object_layout(obj.otype, obj.subtype), _fields(obj))
     return w.bytes()
 
 
 def encode_update(obj, props: dict) -> bytes:
     """worldUpd_readMsgUpdate: flags BitGroup + UInt8 n x (UInt16 property, value)."""
     w = PacketWriter()
-    flags = ANIMAL_FLAG_BITS if obj.otype == OTYPE_ANIMAL else BASE_FLAG_BITS
-    w.buf += bit_group([bool(getattr(obj, "hurt", False))] + [False] * (flags - 1))
+    if obj.otype == OTYPE_ANIMAL:
+        w.buf += bit_group(animal_flags(obj))
+    else:
+        w.buf += bit_group([bool(getattr(obj, "hurt", False))])
     w.u8(len(props))
     for prop, value in props.items():
         w.u16(prop)
@@ -265,21 +367,33 @@ def _decode_new_object(r: PacketReader) -> dict:
     if obj["otype"] != OTYPE_ANIMAL:
         obj["season"] = r.u8()
         r.u16(), r.u16(), r.u16()
-    read_bit_group(r)
-    obj["angle"] = r.u8() * 2
-    r.u8(), r.u8()
+    bits = read_bit_group(r) + [False] * 4
+    if bits[3]:
+        r.u16()                                # clientBatchDrawID
+    if bits[0]:
+        obj["spawned_by"] = r.u32()
+    if bits[1]:
+        obj["rect"] = (r.u16(), r.u16())
+    else:
+        obj["angle"] = r.u8() * 2
+    obj["spec_type"], obj["spec_type2"] = r.u8(), r.u8()
     if obj["otype"] in INNER_RAD_OTYPES:
-        r.u16()
-    if obj["otype"] == OTYPE_PUMPKIN:
-        obj["rolling"], obj["pumpkin_type"] = r.u8() == 1, r.u8()
+        obj["inner_rad"] = r.u16() / 4
     if obj["otype"] == OTYPE_ANIMAL:
         obj["nick"] = r.string_s2c()
         obj["species"], obj["sub_species"] = r.u16(), r.u16()
         r.u8(), r.u8()
         obj["season"] = r.u8()
         r.u8()
-        read_bit_group(r)
+        flags = read_bit_group(r) + [False] * ANIMAL_FLAG_BITS
+        obj["flags"] = {name for name, on in zip(ANIMAL_FLAGS, flags[2:]) if on}
         r.u16(), r.u8()
+        obj["fields"] = read_fields(r, animal_layout(obj["subtype"]))
+    else:
+        obj["fields"] = read_fields(r, object_layout(obj["otype"], obj["subtype"]))
+        if obj["otype"] == OTYPE_PUMPKIN:
+            obj["rolling"] = obj["fields"].get("this.isRolling") == 1
+            obj["pumpkin_type"] = obj["fields"].get("this.pumpkinType")
     return obj
 
 

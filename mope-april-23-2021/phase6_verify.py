@@ -39,7 +39,7 @@ PROJECT = Path(__file__).resolve().parent
 sys.path.insert(0, str(PROJECT))
 
 from services import common  # noqa: E402
-from phase3_verify import Checks, sync_playwright  # noqa: E402
+from phase3_verify import Checks, sync_playwright, launch_chromium  # noqa: E402
 from phase5_verify import GameClient  # noqa: E402
 
 VERSION = "1.0.0"
@@ -199,7 +199,7 @@ def browser_check(config: dict, checks: Checks) -> None:
     external: set[str] = set()
     errors: list[str] = []
     with sync_playwright() as p:
-        browser = p.chromium.launch(args=[f"--host-resolver-rules=MAP {host} 127.0.0.1"])
+        browser = launch_chromium(p, args=[f"--host-resolver-rules=MAP {host} 127.0.0.1"])
         client = ClientPage(browser, config)
 
         def on_response(response):

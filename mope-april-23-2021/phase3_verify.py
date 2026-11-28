@@ -61,6 +61,13 @@ except ImportError:  # pragma: no cover
 VERSION = "1.0.0"
 
 
+def launch_chromium(p, args=None):
+    """Launch Chromium; CHROMIUM_EXECUTABLE (or MOPE_CHROMIUM) points at a browser Playwright did not install."""
+    import os
+    path = os.environ.get("CHROMIUM_EXECUTABLE") or os.environ.get("MOPE_CHROMIUM")
+    return p.chromium.launch(args=args or [], **({"executable_path": path} if path else {}))
+
+
 def localstack(*args: str) -> str:
     result = subprocess.run([sys.executable, str(PROJECT / "localstack.py"), *args], capture_output=True,
                             text=True, cwd=PROJECT, timeout=60)
@@ -366,7 +373,7 @@ class Browser:
         host = self.config["public_host"]
         regions = self.config["regions"]
         with sync_playwright() as p:
-            browser = p.chromium.launch(args=[f"--host-resolver-rules=MAP {host} 127.0.0.1"])
+            browser = launch_chromium(p, args=[f"--host-resolver-rules=MAP {host} 127.0.0.1"])
             context = browser.new_context(viewport={"width": 1280, "height": 800})
             page = context.new_page()
             page.route("**/*", lambda r: r.continue_() if urlsplit(r.request.url).hostname == host else r.abort())

@@ -33,7 +33,7 @@ PROJECT = Path(__file__).resolve().parent
 sys.path.insert(0, str(PROJECT))
 
 from services import common, game_protocol as gp  # noqa: E402
-from phase3_verify import Checks, connect, sync_playwright  # noqa: E402
+from phase3_verify import Checks, connect, sync_playwright, launch_chromium  # noqa: E402
 
 VERSION = "1.0.0"
 AUDIO_ERRORS = ("no supported source", "The element has no supported sources")
@@ -187,7 +187,7 @@ def browser_check(config: dict, checks: Checks) -> None:
     view = gp.ClientView()
     errors, decode_errors, logs = [], [], []
     with sync_playwright() as p:
-        browser = p.chromium.launch(args=[f"--host-resolver-rules=MAP {config['public_host']} 127.0.0.1"])
+        browser = launch_chromium(p, args=[f"--host-resolver-rules=MAP {config['public_host']} 127.0.0.1"])
         client = ClientPage(browser, config)
         put = client.bridge.events.put
 
