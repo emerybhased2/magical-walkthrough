@@ -227,39 +227,328 @@
   ],
   "gameplay": {
     "tick_seconds": 0.1,
-    "world_width": 3000,
-    "world_height": 3000,
+    "world_width": 4800,
+    "world_height": 3600,
     "zoom": 1.4,
     "food_object_type": 3,
-    "food_count": 220,
+    "food_count": 520,
     "food_radius": 9,
     "food_xp": 5,
     "evolution": [
       {
         "animal": 1,
+        "land": 1,
+        "desert": 1,
+        "ocean": 15,
+        "arctic": 33,
         "xp": 0,
         "radius": 16,
         "speed": 220
       },
       {
         "animal": 2,
-        "xp": 30,
-        "radius": 20,
-        "speed": 215
+        "land": 2,
+        "desert": 2,
+        "ocean": 16,
+        "arctic": 31,
+        "xp": 40,
+        "radius": 19,
+        "speed": 216
       },
       {
         "animal": 3,
-        "xp": 90,
-        "radius": 25,
-        "speed": 205
+        "land": 3,
+        "desert": 3,
+        "ocean": 17,
+        "arctic": 35,
+        "xp": 120,
+        "radius": 23,
+        "speed": 212
+      },
+      {
+        "animal": 6,
+        "land": 6,
+        "desert": 6,
+        "ocean": 18,
+        "arctic": 37,
+        "xp": 260,
+        "radius": 27,
+        "speed": 208
+      },
+      {
+        "animal": 5,
+        "land": 5,
+        "desert": 5,
+        "ocean": 22,
+        "arctic": 40,
+        "xp": 450,
+        "radius": 31,
+        "speed": 204
+      },
+      {
+        "animal": 4,
+        "land": 4,
+        "desert": 4,
+        "ocean": 23,
+        "arctic": 41,
+        "xp": 700,
+        "radius": 35,
+        "speed": 200
+      },
+      {
+        "animal": 7,
+        "land": 7,
+        "desert": 7,
+        "ocean": 21,
+        "arctic": 34,
+        "xp": 1000,
+        "radius": 39,
+        "speed": 196
+      },
+      {
+        "animal": 44,
+        "land": 44,
+        "desert": 44,
+        "ocean": 20,
+        "arctic": 42,
+        "xp": 1400,
+        "radius": 43,
+        "speed": 192
+      },
+      {
+        "animal": 9,
+        "land": 9,
+        "desert": 9,
+        "ocean": 25,
+        "arctic": 39,
+        "xp": 1900,
+        "radius": 47,
+        "speed": 196
+      },
+      {
+        "animal": 8,
+        "land": 8,
+        "desert": 8,
+        "ocean": 27,
+        "arctic": 38,
+        "xp": 2600,
+        "radius": 52,
+        "speed": 188
+      },
+      {
+        "animal": 10,
+        "land": 10,
+        "desert": 10,
+        "ocean": 29,
+        "arctic": 36,
+        "xp": 3500,
+        "radius": 57,
+        "speed": 182
+      },
+      {
+        "animal": 11,
+        "land": 11,
+        "desert": 11,
+        "ocean": 19,
+        "arctic": 43,
+        "xp": 4700,
+        "radius": 62,
+        "speed": 176
+      },
+      {
+        "animal": 12,
+        "land": 12,
+        "desert": 12,
+        "ocean": 26,
+        "arctic": 30,
+        "xp": 6200,
+        "radius": 68,
+        "speed": 170
+      },
+      {
+        "animal": 13,
+        "land": 13,
+        "desert": 13,
+        "ocean": 49,
+        "arctic": 32,
+        "xp": 8000,
+        "radius": 74,
+        "speed": 164
+      },
+      {
+        "animal": 14,
+        "land": 14,
+        "desert": 14,
+        "ocean": 24,
+        "arctic": 32,
+        "xp": 10500,
+        "radius": 82,
+        "speed": 160
       }
     ],
-    "_comment": "Phase 5 approximation: the original server's evolution order, XP thresholds, radii and speeds are not in the client. Animal ids: 1 Mouse, 2 Rabbit, 3 Pig, 4 Fox, 5 Deer, 6 Mole (client table _0x373b4f).",
+    "_comment": "Approximations (Phase 5 + 7): the original server's world size, evolution order, XP thresholds, radii, speeds, drain/damage rates and ability assignment are not in the client. Animal ids and object types come from the client (phase5/EVIDENCE.md, phase7/README.md).",
     "pumpkins": {
       "_comment": "Pumpkins (object type 131) from fetch_pumpkins.rb: one per installed type in turn. Types come from the installed pumpkins.json unless listed here as \"types\"; count 0 disables them.",
       "count": 44,
       "radius": 30,
       "rolling": true
+    },
+    "biomes": [
+      {
+        "biome": "land",
+        "x": 900,
+        "y": 900,
+        "w": 3000,
+        "h": 1900
+      },
+      {
+        "biome": "ocean",
+        "x": 0,
+        "y": 0,
+        "w": 900,
+        "h": 3600
+      },
+      {
+        "biome": "ocean",
+        "x": 3900,
+        "y": 0,
+        "w": 900,
+        "h": 3600
+      },
+      {
+        "biome": "arctic",
+        "x": 900,
+        "y": 0,
+        "w": 3000,
+        "h": 900
+      },
+      {
+        "biome": "desert",
+        "x": 900,
+        "y": 2800,
+        "w": 3000,
+        "h": 800
+      }
+    ],
+    "terrain": {
+      "lakes": {
+        "count": 14,
+        "min_radius": 70,
+        "max_radius": 130
+      },
+      "hills": {
+        "count": 10,
+        "min_radius": 70,
+        "max_radius": 120
+      },
+      "mud": {
+        "count": 6,
+        "min_radius": 60,
+        "max_radius": 100
+      },
+      "holes": {
+        "count": 12,
+        "min_radius": 34,
+        "max_radius": 44
+      },
+      "bushes": {
+        "count": 16,
+        "min_radius": 38,
+        "max_radius": 50,
+        "xp": 12
+      }
+    },
+    "biome_food": {
+      "land": [
+        3
+      ],
+      "ocean": [
+        35,
+        36,
+        38
+      ],
+      "arctic": [
+        48,
+        60
+      ],
+      "desert": [
+        49,
+        50
+      ]
+    },
+    "food_xp_by_type": {
+      "3": 5,
+      "35": 5,
+      "36": 6,
+      "38": 8,
+      "48": 6,
+      "60": 5,
+      "49": 6,
+      "50": 10
+    },
+    "survival": {
+      "_comment": "rates per second; tier gaps decide who eats (whole) and who bites whom",
+      "water_drain_per_s": 0.9,
+      "boost_water_per_s": 6.0,
+      "drink_per_s": 30.0,
+      "thirst_damage_per_s": 6.0,
+      "hp_regen_per_s": 1.5,
+      "eat_tier_gap": 2,
+      "bite_tier_gap": 1,
+      "bite_damage": 22,
+      "bite_cooldown_s": 0.9,
+      "respawn_xp_fraction": 0.25,
+      "boost_speed": 1.55,
+      "mud_speed": 0.6,
+      "hide_max_tier": 3,
+      "meat_xp_fraction": 0.5
+    },
+    "abilities": {
+      "_comment": "W ability type per animal (header field 10; names in the client's ability table); effects: dash, strike (damage in reach), stun, hide, dive. Ocean animals get S = 101 Dive.",
+      "w_default": 15,
+      "w_cooldown_s": 6.0,
+      "w_seconds": 0.6,
+      "s_cooldown_s": 5.0,
+      "s_seconds": 2.5,
+      "effects": {
+        "21": "strike",
+        "19": "strike",
+        "10": "strike",
+        "38": "strike",
+        "7": "hide",
+        "63": "stun",
+        "13": "stun",
+        "8": "dash"
+      },
+      "animals": {
+        "4": 1,
+        "6": 22,
+        "7": 73,
+        "44": 73,
+        "8": 18,
+        "9": 15,
+        "10": 14,
+        "11": 21,
+        "12": 9,
+        "13": 46,
+        "14": 19,
+        "20": 3,
+        "18": 4,
+        "23": 3,
+        "25": 10,
+        "29": 7,
+        "19": 37,
+        "26": 32,
+        "24": 63,
+        "39": 31,
+        "36": 14,
+        "43": 31,
+        "30": 12,
+        "35": 8,
+        "37": 8,
+        "38": 38,
+        "32": 13
+      }
     }
   }
 }

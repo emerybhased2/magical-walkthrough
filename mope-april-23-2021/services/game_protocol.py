@@ -46,6 +46,20 @@ HDR_ZOOM = 1        # UInt16 zoom*1000
 HDR_CAMERA = 3      # UInt16 x*4, UInt16 y*4
 HDR_XP = 11         # UInt32 current xp (bar text + "+xp" popup)
 HDR_WATER = 16      # UInt8 water percent (<= 25 shows LOW WATER)
+HDR_ABIL_W = 4      # UInt8 bits (L4436): 1 possible, 2 S possible, 3 swap slots, 4 usable, 5 recharging, 6 active
+HDR_ABIL_S = 5      # UInt8 bits (L4448): 0 S possible, 1 swap, 2 S active, 3 S usable, 4 S recharging
+HDR_ABIL_W_TYPE = 10    # UInt16 W ability type (ability table, EVIDENCE.md)
+HDR_ABIL_S_TYPE = 19    # UInt16 S ability type
+
+OP_LEADERBOARD = 8      # S->C (L3919): UInt16 my rank, String my name, UInt32 my score, UInt8 n x (rank, name, score)
+OP_PLAYER_COUNT = 10    # S->C (L3943): UInt16 players on server, UInt16 x10 (client answers with a 255 ping)
+OP_DEATH = 14           # S->C (L4053): UInt8 reason, UInt32 respawn XP, String coins text, UInt16 rank,
+                        #   String killed by, UInt32 seconds alive, UInt16 kills, UInt32 max XP, UInt8 1v1 wins
+OP_CHAT = 19            # C->S String (L28842); S->C UInt32 object id + String (L4093)
+OP_ABIL_W_KEY = 20      # C->S UInt8 pressed (W / right click)
+OP_BOOST_KEY = 21       # C->S UInt8 pressed (space / left click)
+OP_ABIL_RECHARGE = 25   # S->C (L4231): UInt8 slot (0 W, 1 S), UInt32 seconds x10
+OP_ABIL_S_KEY = 28      # C->S UInt8 pressed (S)
 
 # Object update property ids (readUpdatedPropertyItem, L8325)
 PROP_POS = 1        # UInt16 x*4, UInt16 y*4
@@ -152,9 +166,59 @@ def msg_minimap(game_width: int, game_height: int, season: int = 1, groups: list
     for group in groups:
         w.u16(len(group))
         for shape in group:
-            w.u16(shape["type"]).u16(shape.get("biome", 0)).u8(0)
-            w.u16(int(shape["r"])).u16(int(shape["x"])).u16(int(shape["y"]))
+            rect = shape.get("rect")
+            w.u16(shape["type"]).u16(shape.get("biome", 0)).u8(1 if rect else 0)
+            if rect:                                   # L2761: x, y, w, h
+                w.u16(_u16(rect[0])).u16(_u16(rect[1])).u16(_u16(rect[2])).u16(_u16(rect[3]))
+            else:
+                w.u16(_u16(shape["r"])).u16(_u16(shape["x"])).u16(_u16(shape["y"]))
     return w.bytes()
+
+
+def msg_death(reason: int, respawn_xp: int, coins_text: str, rank: int, killed_by: str, seconds_alive: int,
+              kills: int, max_xp: int, wins_1v1: int = 0) -> bytes:
+    return (PacketWriter(OP_DEATH).u8(reason).u32(max(0, int(respawn_xp))).string_s2c(coins_text).u16(rank)
+            .string_s2c(killed_by).u32(max(0, int(seconds_alive))).u16(kills).u32(max(0, int(max_xp)))
+            .u8(wins_1v1).bytes())
+
+
+def msg_leaderboard(me: tuple[int, str, int], rows: list[tuple[int, str, int]]) -> bytes:
+    w = PacketWriter(OP_LEADERBOARD).u16(me[0]).string_s2c(me[1]).u32(max(0, int(me[2]))).u8(len(rows))
+    for rank, name, score in rows:
+        w.u16(rank).string_s2c(name).u32(max(0, int(score)))
+    return w.bytes()
+
+
+def msg_player_count(players: int, tick_rate: float = 10.0) -> bytes:
+    return PacketWriter(OP_PLAYER_COUNT).u16(players).u16(_u16(tick_rate * 10)).bytes()
+
+
+def msg_chat(object_id: int, text: str) -> bytes:
+    return PacketWriter(OP_CHAT).u32(object_id).string_s2c(text).bytes()
+
+
+def msg_ability_recharge(slot: int, seconds: float) -> bytes:
+    return PacketWriter(OP_ABIL_RECHARGE).u8(slot).u32(int(round(seconds * 10))).bytes()
+
+
+def parse_chat(data: bytes) -> str:
+    reader = PacketReader(data)
+    if reader.u8() != OP_CHAT:
+        raise ValueError("not a chat packet")
+    return reader.string_c2s()
+
+
+def parse_key(data: bytes) -> bool:
+    """C->S 20 / 21 / 28: UInt8 1 pressed, 0 released."""
+    return len(data) > 1 and data[1] == 1
+
+
+def ability_bits(abilities: dict) -> tuple[int, int]:
+    w, s = abilities["w"], abilities["s"]
+    w_bits = (w["possible"] << 1) | (bool(w.get("s_possible")) << 2) | (w["usable"] << 4) | \
+        (w["recharging"] << 5) | (w["active"] << 6)
+    s_bits = s["possible"] | (s["active"] << 2) | (s["usable"] << 3) | (s["recharging"] << 4)
+    return int(w_bits), int(s_bits)
 
 
 # -- world update ----------------------------------------------------------------------
@@ -262,8 +326,12 @@ def encode_new_object(obj) -> bytes:
     if obj.otype != OTYPE_ANIMAL:
         w.u8(season).u16(0).u16(0).u16(0)      # mopeSeasonID (L8287), animalType, speciesType, speciesSubType
     gets_angle = obj.otype == OTYPE_ANIMAL or bool(getattr(obj, "gets_angle", False))
-    w.buf += bit_group([False, False, gets_angle, False])   # spawnedBy, isRect, getsAngleUpdate, batchDraw
-    w.u8(angle_u8(obj.angle))
+    rect = getattr(obj, "rect", None)
+    w.buf += bit_group([False, bool(rect), gets_angle, False])   # spawnedBy, isRect, getsAngleUpdate, batchDraw
+    if rect:
+        w.u16(_u16(rect[0])).u16(_u16(rect[1]))
+    else:
+        w.u8(angle_u8(obj.angle))
     w.u8(getattr(obj, "spec_type", 0)).u8(getattr(obj, "spec_type2", 0))   # properties 6 and 7
     if obj.otype in INNER_RAD_OTYPES:
         w.u16(_u16(getattr(obj, "inner_rad", obj.rad) * 4))
@@ -305,7 +373,7 @@ def encode_update(obj, props: dict) -> bytes:
 
 def msg_world_update(camera: tuple[float, float], zoom: float, alive: bool, new_objects: list,
                      updates: list[tuple[object, dict]], removals: list[tuple[int, int | None]],
-                     xp: int | None = None, water: int | None = None) -> bytes:
+                     xp: int | None = None, water: int | None = None, abilities: dict | None = None) -> bytes:
     w = PacketWriter(OP_WORLD_UPDATE)
     fields = [(HDR_ZOOM, lambda: w.u16(_u16(zoom * 1000))),
               (HDR_CAMERA, lambda: w.u16(_u16(camera[0] * 4)).u16(_u16(camera[1] * 4)))]
@@ -313,6 +381,11 @@ def msg_world_update(camera: tuple[float, float], zoom: float, alive: bool, new_
         fields.append((HDR_XP, lambda: w.u32(max(0, int(xp)))))
     if water is not None:
         fields.append((HDR_WATER, lambda: w.u8(max(0, min(100, int(water))))))
+    if abilities is not None:
+        w_bits, s_bits = ability_bits(abilities)
+        fields += [(HDR_ABIL_W_TYPE, lambda: w.u16(abilities["w_type"])),
+                   (HDR_ABIL_S_TYPE, lambda: w.u16(abilities["s_type"])),
+                   (HDR_ABIL_W, lambda: w.u8(w_bits)), (HDR_ABIL_S, lambda: w.u8(s_bits))]
     w.u8(len(fields))
     for field_id, write in fields:
         w.u8(field_id)
@@ -433,6 +506,10 @@ def decode_world_update(data: bytes, alive: bool = True) -> dict:
             header["xp"] = r.u32()
         elif field_id == HDR_WATER:
             header["water"] = r.u8()
+        elif field_id in (HDR_ABIL_W_TYPE, HDR_ABIL_S_TYPE):
+            header["w_type" if field_id == HDR_ABIL_W_TYPE else "s_type"] = r.u16()
+        elif field_id in (HDR_ABIL_W, HDR_ABIL_S):
+            header["w_bits" if field_id == HDR_ABIL_W else "s_bits"] = r.u8()
         else:
             raise ValueError(f"decoder does not know header field {field_id}")
     if alive:
@@ -478,6 +555,11 @@ class ClientView:
         self.objects: dict[int, dict] = {}
         self.header: dict = {}
         self.eaten_by: list[tuple[int, int]] = []
+        self.deaths: list[dict] = []
+        self.leaderboard: dict | None = None
+        self.player_count: int | None = None
+        self.chats: list[tuple[int, str]] = []
+        self.recharges: list[tuple[int, float]] = []
 
     def feed(self, data: bytes) -> None:
         if not data:
@@ -486,6 +568,29 @@ class ClientView:
             message = decode_your_animal(data)
             self.animal_messages.append(message)
             self.my_id, self.animal_type, self.next_xp = message["my_id"], message["animal_type"], message["value"]
+        elif data[0] == OP_DEATH:
+            r = PacketReader(data)
+            r.u8()
+            self.deaths.append({"reason": r.u8(), "respawn_xp": r.u32(), "coins": r.string_s2c(), "rank": r.u16(),
+                                "killed_by": r.string_s2c(), "seconds": r.u32(), "kills": r.u16(),
+                                "max_xp": r.u32(), "wins": r.u8()})
+            self.my_id = None
+            self.objects.clear()
+        elif data[0] == OP_LEADERBOARD:
+            r = PacketReader(data)
+            r.u8()
+            me = (r.u16(), r.string_s2c(), r.u32())
+            self.leaderboard = {"me": me, "rows": [(r.u16(), r.string_s2c(), r.u32()) for _ in range(r.u8())]}
+        elif data[0] == OP_PLAYER_COUNT:
+            self.player_count = PacketReader(data[1:]).u16()
+        elif data[0] == OP_CHAT:
+            r = PacketReader(data)
+            r.u8()
+            self.chats.append((r.u32(), r.string_s2c()))
+        elif data[0] == OP_ABIL_RECHARGE:
+            r = PacketReader(data)
+            r.u8()
+            self.recharges.append((r.u8(), r.u32() / 10))
         elif data[0] == OP_WORLD_UPDATE:
             update = decode_world_update(data)
             self.header.update(update["header"])
@@ -501,6 +606,11 @@ class ClientView:
                     obj["rad"] = item["props"][PROP_RAD]
                 if PROP_ANGLE in item["props"]:
                     obj["angle"] = item["props"][PROP_ANGLE]
+                if PROP_HP in item["props"]:
+                    obj["hp"] = item["props"][PROP_HP]
+                if PROP_BIOME in item["props"]:
+                    obj["biome"] = item["props"][PROP_BIOME]
+                obj["hurt"] = item["hurt"]
             for object_id, killer in update["removals"]:
                 if self.objects.pop(object_id, None) is None:
                     raise ValueError(f"removal of unknown object {object_id}")

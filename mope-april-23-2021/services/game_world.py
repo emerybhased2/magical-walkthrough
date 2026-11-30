@@ -1,24 +1,27 @@
 """
-Authoritative gameplay simulation for one region (Phase 5, task 30) -- first milestone.
+Authoritative gameplay simulation for one region (Phase 5 task 30, Phase 7 tasks 30A/30B and on).
 
-What is simulated now:
-  * players spawn as the first animal of the evolution chain (Mouse, animal type 1) on Play
-  * movement toward the cursor position the client sends (C->S 5), clamped to the world
-  * food objects (configurable object type) that players eat on contact; eaten food is
-    removed with the eater as "killer" (the client animates it into the mouth) and respawns
-  * XP per food eaten, sent in world-update header field 11; water (field 16) stays full
-  * evolution along a configurable chain (default Mouse -> Rabbit -> Pig): the old animal
-    object is removed, a new one with the new animal type is created, and S->C 18 tells
-    the client its new animal and the XP needed for the next one
+What is simulated:
+  * spawning on Play as the first animal of the evolution chain, movement toward the cursor (C->S 5)
+  * biomes (land 0, ocean 1, arctic 2, volcano 3, desert 4) as rectangle terrain objects, plus lakes,
+    hills, mud, hiding holes and berry bushes; every object carries the biome it lies in
+  * food per biome; eaten food is removed with the eater as "killer" and respawns
+  * XP and evolution: each tier names an animal per biome, and you evolve into the animal of the
+    biome you stand in (S->C 18 with upgrade text, danger and edible lists)
+  * water (header field 16): drains over time and faster while boosting, refills in lakes and in
+    the ocean for ocean animals; at 0 the animal loses HP and dies of thirst
+  * HP (object property 4) with the hurt flag; regeneration; predation: an animal eats another
+    eat_tier_gap tiers below it whole, and bites one bite_tier_gap below it for damage
+  * death: S->C 14 with the client's own death reasons and end-screen stats, the body is removed
+    with the killer as "killer"; Play again respawns with part of the XP
+  * hiding holes protect small animals; mud slows; hills are drawn above everything
+  * boost (C->S 21), W ability (C->S 20) and S ability (C->S 28): header fields 4, 5, 10 and 19,
+    recharge timers (S->C 25) and the usingAbility / underWater flags
+  * leaderboard (S->C 8), player count (S->C 10) and chat (C->S 19 -> S->C 19)
 
-Per-connection visibility: each client receives only objects inside its view rectangle
-(derived from the canvas size in its join packet and the zoom). The world update for a
-client lists objects that became visible, changed properties of visible objects, and
-objects that left view or were removed (phase5/README.md).
-
-Not reconstructed (documented as open work): the original evolution order/thresholds/
-speeds (server-side data, not in the client), predators, combat and death, biomes, water
-sources and drinking, hills and hiding holes, abilities, the leaderboard and player count.
+Every number the original server decided (speeds, XP, drain rates, damage, cooldowns, which
+ability each animal has) is configuration in config/local_stack.json -> gameplay, marked there as
+an approximation: no archive holds the original server (phase5/README.md, phase7/README.md).
 """
 
 from __future__ import annotations
@@ -26,9 +29,17 @@ from __future__ import annotations
 import json
 import math
 import random
+import time
 from dataclasses import dataclass, field
 
 from services import common, game_protocol as gp
+
+BIOMES = {"land": 0, "ocean": 1, "arctic": 2, "volcano": 3, "desert": 4}
+BIOME_TERRAIN = {"land": 1, "ocean": 12, "arctic": 16, "desert": 79}   # rectangle object types (draw code L7833-8007)
+OT_LAKE, OT_HILL, OT_MUD, OT_HOLE, OT_BUSH = 4, 15, 7, 8, 27
+
+# Death reasons the client has texts for (S->C 14, L4053)
+DEATH_EATEN, DEATH_TAILBITE, DEATH_THIRST, DEATH_HEALTH = 1, 2, 4, 0
 
 
 @dataclass
@@ -48,6 +59,11 @@ class Entity:
     season: int = 1            # mopeSeasonID: the client loads this object's images from ./assets/s/<season>/
     pumpkin_type: int | None = None   # pumpkins (object type 131): image folder img/pumpkin/<type>/
     rolling: bool = False             # the client cycles frames 0-4 while rolling
+    rect: tuple | None = None         # (w, h) for rectangle objects (biomes)
+    fields: dict = field(default_factory=dict)   # class-specific appear fields (object_layouts.json)
+    flags: set = field(default_factory=set)      # animal flags by name (game_protocol.ANIMAL_FLAGS)
+    hp: int = 100                     # percent, sent as property 4
+    xp_value: int = 0                 # XP for eating this food
 
 
 @dataclass
@@ -61,19 +77,55 @@ class Player:
     eaten: int = 0
     tier: int = 0
     announce_animal: bool = True     # send S->C 18 before the next world update
+    change_kind: int = 1
+    hp: float = 100.0
+    water: float = 100.0
+    kills: int = 0
+    max_xp: int = 0
+    spawned_at: float = 0.0
+    boosting: bool = False
+    hurt_until: float = 0.0
+    bite_ready_at: float = 0.0
+    last_attacker: int | None = None
+    w_ready_at: float = 0.0
+    w_active_until: float = 0.0
+    s_ready_at: float = 0.0
+    s_active_until: float = 0.0
+    stunned_until: float = 0.0
+    biome: str = "land"
+    chat_ready_at: float = 0.0
 
 
 @dataclass
 class View:
-    """What one client currently has on screen: id -> (x, y, rad, angle) last sent."""
+    """What one client currently has on screen: id -> state last sent."""
     known: dict = field(default_factory=dict)
     width: float = 1280
     height: float = 800
 
 
+DEFAULT_SURVIVAL = {
+    "water_drain_per_s": 0.9, "boost_water_per_s": 6.0, "drink_per_s": 30.0, "thirst_damage_per_s": 6.0,
+    "hp_regen_per_s": 1.5, "eat_tier_gap": 2, "bite_tier_gap": 1, "bite_damage": 22, "bite_cooldown_s": 0.9,
+    "respawn_xp_fraction": 0.25, "boost_speed": 1.55, "mud_speed": 0.6, "wrong_biome_speed": 0.8,
+    "wrong_biome_water_per_s": 2.5, "hide_max_tier": 3, "meat_xp_fraction": 0.5,
+}
+DEFAULT_ABILITIES = {
+    "w_default": 15, "w_cooldown_s": 6.0, "w_seconds": 0.6, "w_speed": 2.3, "w_reach": 1.6, "w_damage": 18,
+    "w_stun_s": 1.2, "s_ocean": 101, "s_cooldown_s": 5.0, "s_seconds": 2.5,
+    # ability type (header field 10) -> effect; names from the client's ability table (EVIDENCE.md)
+    "effects": {"15": "dash", "9": "dash", "73": "dash", "14": "strike", "31": "strike", "32": "strike",
+                "37": "strike", "42": "strike", "46": "strike", "51": "strike", "82": "strike", "3": "stun",
+                "12": "stun", "18": "stun", "69": "stun", "4": "stun", "1": "hide", "22": "hide", "101": "dive"},
+    "animals": {},
+}
+
+
 class World:
-    def __init__(self, config: dict, rng: random.Random | None = None):
+    def __init__(self, config: dict, rng: random.Random | None = None, clock=time.monotonic):
         game = config.get("gameplay", {})
+        self.config = config
+        self.clock = clock
         self.width = int(game.get("world_width", 3000))
         self.height = int(game.get("world_height", 3000))
         self.zoom = float(game.get("zoom", 1.4))
@@ -81,6 +133,8 @@ class World:
         self.food_count = int(game.get("food_count", 220))
         self.food_rad = float(game.get("food_radius", 9))
         self.food_xp = int(game.get("food_xp", 5))
+        self.biome_food = {k: [int(t) for t in v] for k, v in (game.get("biome_food") or {}).items()}
+        self.food_xp_by_type = {int(k): int(v) for k, v in (game.get("food_xp_by_type") or {}).items()}
         # Evolution chain: the original order and thresholds were server-side and are not in the
         # client, so this is a configurable approximation (phase5/README.md).
         self.evolution = game.get("evolution") or [
@@ -88,6 +142,12 @@ class World:
             {"animal": 2, "xp": 30, "radius": 20, "speed": 215},
             {"animal": 3, "xp": 90, "radius": 25, "speed": 205},
         ]
+        self.survival = {**DEFAULT_SURVIVAL, **(game.get("survival") or {})}
+        abilities = game.get("abilities") or {}
+        self.abilities = {**DEFAULT_ABILITIES, **abilities,
+                          "effects": {**DEFAULT_ABILITIES["effects"], **(abilities.get("effects") or {})}}
+        self.regions = [dict(r) for r in game.get("biomes", [])]
+        self.terrain_config = game.get("terrain") or {}
         pumpkins = game.get("pumpkins", {})
         self.pumpkin_count = int(pumpkins.get("count", 0))
         self.pumpkin_rad = float(pumpkins.get("radius", 30))
@@ -97,8 +157,12 @@ class World:
         self.entities: dict[int, Entity] = {}
         self.players: dict[object, Player] = {}
         self.views: dict[object, View] = {}
+        self.dead: dict[object, dict] = {}            # conn_key -> stats kept for the next Play
+        self.outbox: dict[object, list[bytes]] = {}   # messages for one client, sent before its next update
         self.pending_removals: list[tuple[int, int | None]] = []
+        self.terrain: list[Entity] = []
         self._next_id = 1
+        self._build_terrain()
         for _ in range(self.food_count):
             self.spawn_food()
         for index in range(self.pumpkin_count if self.pumpkin_types else 0):
@@ -120,6 +184,66 @@ class World:
             return []
         return [int(t["type"]) for t in data.get("types", []) if all(f.get("file") for f in t.get("frames", []))]
 
+    # -- geography ----------------------------------------------------------------------
+    def biome_at(self, x: float, y: float) -> str:
+        name = "land"
+        for region in self.regions:
+            if region["x"] <= x < region["x"] + region["w"] and region["y"] <= y < region["y"] + region["h"]:
+                name = region["biome"]
+        return name
+
+    def _build_terrain(self) -> None:
+        for region in self.regions:
+            otype = BIOME_TERRAIN.get(region["biome"])
+            if otype is None:
+                continue
+            ent = Entity(self.new_id(), otype, region["x"] + region["w"] / 2, region["y"] + region["h"] / 2,
+                         max(region["w"], region["h"]) / 2, biome=BIOMES[region["biome"]],
+                         rect=(int(region["w"]), int(region["h"])))
+            self.entities[ent.id] = ent
+            self.terrain.append(ent)
+        kinds = [("lakes", OT_LAKE, ("land", "arctic", "desert")), ("hills", OT_HILL, ("land", "desert")),
+                 ("mud", OT_MUD, ("land",)), ("holes", OT_HOLE, ("land", "desert", "arctic")),
+                 ("bushes", OT_BUSH, ("land",))]
+        for key, otype, biomes in kinds:
+            spec = self.terrain_config.get(key) or {}
+            for _ in range(int(spec.get("count", 0))):
+                for _attempt in range(30):
+                    x, y = self.random_point(150)
+                    biome = self.biome_at(x, y)
+                    if biome in biomes:
+                        break
+                else:
+                    continue
+                rad = self.rng.uniform(float(spec.get("min_radius", 60)), float(spec.get("max_radius", 110)))
+                ent = Entity(self.new_id(), otype, x, y, rad, biome=BIOMES[biome], angle=self.rng.uniform(0, 360))
+                if otype == OT_BUSH:
+                    ent.xp_value = int(spec.get("xp", 12))
+                self.entities[ent.id] = ent
+                self.terrain.append(ent)
+
+    def terrain_at(self, x: float, y: float, otype: int, margin: float = 0.0) -> Entity | None:
+        for ent in self.terrain:
+            if ent.otype == otype and (ent.x - x) ** 2 + (ent.y - y) ** 2 <= (ent.rad + margin) ** 2:
+                return ent
+        return None
+
+    MINIMAP_HEIGHT = 250     # the client's minimap canvas height in pixels (_0x50d1b4, L28849); scale fields are 1
+
+    def minimap_groups(self) -> list:
+        """S->C 107 shape groups in minimap pixels: biome rectangles (by centre, L26972), then lakes,
+        hills and mud as circles."""
+        k = self.MINIMAP_HEIGHT / self.height
+        rects, circles = [], []
+        for ent in self.terrain:
+            if ent.rect:
+                rects.append({"type": ent.otype, "biome": ent.biome,
+                              "rect": (ent.x * k, ent.y * k, ent.rect[0] * k, ent.rect[1] * k)})
+            elif ent.otype in (OT_LAKE, OT_HILL, OT_MUD):
+                circles.append({"type": ent.otype, "biome": ent.biome, "x": ent.x * k, "y": ent.y * k,
+                                "r": max(1.0, ent.rad * k)})
+        return [group for group in (rects, circles) if group]
+
     # -- entities -----------------------------------------------------------------------
     def new_id(self) -> int:
         self._next_id += 1
@@ -128,9 +252,15 @@ class World:
     def random_point(self, margin: float = 40) -> tuple[float, float]:
         return (self.rng.uniform(margin, self.width - margin), self.rng.uniform(margin, self.height - margin))
 
+    def food_types_for(self, biome: str) -> list[int]:
+        return self.biome_food.get(biome) or [self.food_type]
+
     def spawn_food(self) -> Entity:
         x, y = self.random_point()
-        food = Entity(self.new_id(), self.food_type, x, y, self.food_rad, angle=self.rng.uniform(0, 360))
+        biome = self.biome_at(x, y)
+        otype = self.rng.choice(self.food_types_for(biome))
+        food = Entity(self.new_id(), otype, x, y, self.food_rad, angle=self.rng.uniform(0, 360), biome=BIOMES[biome],
+                      xp_value=self.food_xp_by_type.get(otype, self.food_xp))
         self.entities[food.id] = food
         return food
 
@@ -145,16 +275,52 @@ class World:
         if self.entities.pop(entity_id, None) is not None:
             self.pending_removals.append((entity_id, killer))
 
+    def send(self, conn_key, data: bytes) -> None:
+        self.outbox.setdefault(conn_key, []).append(data)
+
+    def take_outbox(self, conn_key) -> list[bytes]:
+        return self.outbox.pop(conn_key, [])
+
+    # -- evolution tiers -------------------------------------------------------------------
+    def tier_animal(self, tier: int, biome: str) -> int:
+        entry = self.evolution[tier]
+        return int(entry.get(biome) or entry["animal"])
+
+    def animal_tier(self, animal_type: int) -> int:
+        for index, entry in enumerate(self.evolution):
+            if animal_type in {int(v) for k, v in entry.items() if k in ("animal",) + tuple(BIOMES)}:
+                return index
+        return 0
+
+    def animal_home(self, animal_type: int) -> str:
+        for entry in self.evolution:
+            for biome in BIOMES:
+                if biome in entry and int(entry[biome]) == animal_type:
+                    return biome
+        return "land"
+
+    def _tier_radius(self, tier: int) -> float:
+        return float(self.evolution[tier]["radius"])
+
     # -- players --------------------------------------------------------------------------
     def spawn_player(self, conn_key, nick: str, canvas: tuple[int, int]) -> Player:
         if conn_key in self.players:
             return self.players[conn_key]
-        x, y = self.random_point(200)
-        tier = self.evolution[0]
-        ent = Entity(self.new_id(), gp.OTYPE_ANIMAL, x, y, float(tier["radius"]), subtype=int(tier["animal"]),
-                     angle=90, nick=(nick or "")[:15])
+        start_xp = int(self.dead.pop(conn_key, {}).get("respawn_xp", 0))
+        tier = 0
+        while tier + 1 < len(self.evolution) and start_xp >= int(self.evolution[tier + 1]["xp"]):
+            tier += 1
+        for _ in range(40):
+            x, y = self.random_point(200)
+            if self.biome_at(x, y) == "land":
+                break
+        animal = self.tier_animal(tier, "land")
+        entry = self.evolution[tier]
+        ent = Entity(self.new_id(), gp.OTYPE_ANIMAL, x, y, float(entry["radius"]), subtype=animal,
+                     angle=90, nick=(nick or "")[:15], biome=BIOMES[self.biome_at(x, y)])
         self.entities[ent.id] = ent
-        player = Player(ent, conn_key, int(tier["animal"]), (x, y), float(tier["speed"]))
+        player = Player(ent, conn_key, animal, (x, y), float(entry["speed"]), xp=start_xp, tier=tier,
+                        spawned_at=self.clock(), max_xp=start_xp, change_kind=2)
         self.players[conn_key] = player
         self.views[conn_key] = View(width=canvas[0] or 1280, height=canvas[1] or 800)
         return player
@@ -162,6 +328,8 @@ class World:
     def remove_player(self, conn_key) -> None:
         player = self.players.pop(conn_key, None)
         self.views.pop(conn_key, None)
+        self.dead.pop(conn_key, None)
+        self.outbox.pop(conn_key, None)
         if player is not None:
             self.remove(player.entity.id)
 
@@ -177,31 +345,245 @@ class World:
             player.target = (min(max(x, 0), self.width), min(max(y, 0), self.height))
 
     def edible_object_types(self) -> list[int]:
-        return [self.food_type]
+        types = {self.food_type, OT_BUSH} | {t for v in self.biome_food.values() for t in v}
+        return sorted(types)
+
+    def danger_lists(self, player: Player) -> tuple[list[int], list[int]]:
+        """Animal types that can hurt this player, and animal types it can eat or bite (S->C 18 lists)."""
+        gap = int(self.survival["bite_tier_gap"])
+        dangerous, edible = set(), set()
+        for index, entry in enumerate(self.evolution):
+            animals = {int(v) for k, v in entry.items() if k in ("animal",) + tuple(BIOMES)}
+            if index >= player.tier + gap:
+                dangerous |= animals
+            elif index <= player.tier - gap:
+                edible |= animals
+        return sorted(dangerous), sorted(edible)
+
+    # -- inputs ----------------------------------------------------------------------------------
+    def set_boost(self, conn_key, on: bool) -> None:
+        player = self.players.get(conn_key)
+        if player is not None:
+            player.boosting = bool(on) and player.water > 0
+
+    def ability_w_type(self, player: Player) -> int:
+        per_animal = self.abilities.get("animals") or {}
+        return int(per_animal.get(str(player.animal_type), self.abilities["w_default"]))
+
+    def ability_s_type(self, player: Player) -> int:
+        return int(self.abilities["s_ocean"]) if self.animal_home(player.animal_type) == "ocean" else 0
+
+    def use_ability(self, conn_key, slot: str, pressed: bool) -> bool:
+        """C->S 20 (W) / 28 (S). Returns True when the ability fired."""
+        player = self.players.get(conn_key)
+        if player is None or not pressed:
+            return False
+        now = self.clock()
+        if slot == "w":
+            if now < player.w_ready_at:
+                return False
+            kind = self.abilities["effects"].get(str(self.ability_w_type(player)), "dash")
+            player.w_active_until = now + float(self.abilities["w_seconds"])
+            player.w_ready_at = now + float(self.abilities["w_cooldown_s"])
+            self._ability_effect(player, kind, now)
+            self.send(conn_key, gp.msg_ability_recharge(0, float(self.abilities["w_cooldown_s"])))
+            return True
+        if slot == "s" and self.ability_s_type(player):
+            if now < player.s_ready_at:
+                return False
+            player.s_active_until = now + float(self.abilities["s_seconds"])
+            player.s_ready_at = now + float(self.abilities["s_cooldown_s"])
+            self.send(conn_key, gp.msg_ability_recharge(1, float(self.abilities["s_cooldown_s"])))
+            return True
+        return False
+
+    def _ability_effect(self, player: Player, kind: str, now: float) -> None:
+        me = player.entity
+        reach = me.rad * float(self.abilities["w_reach"])
+        if kind in ("strike", "stun"):
+            for other in self.players.values():
+                if other is player or other.hp <= 0:
+                    continue
+                ent = other.entity
+                if (ent.x - me.x) ** 2 + (ent.y - me.y) ** 2 > (reach + ent.rad) ** 2:
+                    continue
+                if kind == "strike":
+                    self.damage(other, float(self.abilities["w_damage"]), player, DEATH_HEALTH)
+                else:
+                    other.stunned_until = now + float(self.abilities["w_stun_s"])
+                    ent.flags.add("eff_stunned")
+
+    def chat(self, conn_key, text: str) -> bool:
+        """C->S 19: relay to every client that has the speaker on screen (S->C 19)."""
+        player = self.players.get(conn_key)
+        text = " ".join(str(text).split())[:80]
+        if player is None or not text:
+            return False
+        now = self.clock()
+        if now < player.chat_ready_at:
+            return False
+        player.chat_ready_at = now + 1.0
+        message = gp.msg_chat(player.entity.id, text)
+        for key, view in self.views.items():
+            if player.entity.id in view.known or key == conn_key:
+                self.send(key, message)
+        return True
 
     # -- simulation ------------------------------------------------------------------------
     def tick(self, dt: float) -> None:
+        now = self.clock()
         for player in list(self.players.values()):
-            ent = player.entity
-            dx, dy = player.target[0] - ent.x, player.target[1] - ent.y
-            distance = math.hypot(dx, dy)
-            if distance > 1.0:
-                step = min(distance, player.speed * dt)
-                ent.x = min(max(ent.x + dx / distance * step, ent.rad), self.width - ent.rad)
-                ent.y = min(max(ent.y + dy / distance * step, ent.rad), self.height - ent.rad)
+            if player.conn_key in self.players:
+                self._move(player, dt, now)
+                self._environment(player, dt, now)
+        for player in list(self.players.values()):
+            if player.conn_key in self.players:
+                self._eat(player)
+                self._predation(player, now)
+        for player in list(self.players.values()):
+            if player.conn_key in self.players:
+                self._maybe_evolve(player)
+
+    def _speed(self, player: Player, now: float) -> float:
+        speed = player.speed
+        if now < player.stunned_until:
+            return 0.0
+        player.entity.flags.discard("eff_stunned")
+        if player.boosting and player.water > 0:
+            speed *= float(self.survival["boost_speed"])
+        if now < player.w_active_until and self.abilities["effects"].get(str(self.ability_w_type(player)),
+                                                                          "dash") == "dash":
+            speed *= float(self.abilities["w_speed"])
+        if "eff_isInMud" in player.entity.flags:
+            speed *= float(self.survival["mud_speed"])
+        if player.biome != self.animal_home(player.animal_type) and \
+                not (player.biome in ("land", "desert", "arctic") and self.animal_home(player.animal_type) != "ocean"):
+            speed *= float(self.survival["wrong_biome_speed"])
+        return speed
+
+    def _move(self, player: Player, dt: float, now: float) -> None:
+        ent = player.entity
+        dx, dy = player.target[0] - ent.x, player.target[1] - ent.y
+        distance = math.hypot(dx, dy)
+        if distance > 1.0:
+            step = min(distance, self._speed(player, now) * dt)
+            ent.x = min(max(ent.x + dx / distance * step, ent.rad), self.width - ent.rad)
+            ent.y = min(max(ent.y + dy / distance * step, ent.rad), self.height - ent.rad)
+            if step > 0:
                 ent.angle = gp.facing_degrees(dx, dy)
-            self._eat(player)
+
+    def _environment(self, player: Player, dt: float, now: float) -> None:
+        s = self.survival
+        ent = player.entity
+        player.biome = self.biome_at(ent.x, ent.y)
+        ent.biome = BIOMES[player.biome]
+        home = self.animal_home(player.animal_type)
+        in_lake = self.terrain_at(ent.x, ent.y, OT_LAKE) is not None
+        in_ocean = player.biome == "ocean"
+        in_mud = self.terrain_at(ent.x, ent.y, OT_MUD) is not None
+        hole = self.terrain_at(ent.x, ent.y, OT_HOLE, margin=-ent.rad * 0.3)
+        flags = ent.flags
+        for name, on in (("inWater", in_lake or in_ocean), ("eff_isInMud", in_mud),
+                         ("inHidingHole", hole is not None and player.tier <= int(s["hide_max_tier"])),
+                         ("usingAbility", now < player.w_active_until),
+                         ("underWater", now < player.s_active_until and in_ocean)):
+            (flags.add if on else flags.discard)(name)
+        # water
+        drain = float(s["water_drain_per_s"])
+        if player.boosting:
+            drain += float(s["boost_water_per_s"])
+        if home == "ocean" and not in_ocean:
+            drain += float(s["wrong_biome_water_per_s"])
+        if in_lake or (in_ocean and home == "ocean") or in_mud:
+            player.water = min(100.0, player.water + float(s["drink_per_s"]) * dt * (0.4 if in_mud else 1.0))
+        else:
+            player.water = max(0.0, player.water - drain * dt)
+        if player.water <= 0:
+            player.boosting = False
+        (flags.add if player.water <= 25 else flags.discard)("lowWat")
+        # health
+        if player.water <= 0:
+            self.damage(player, float(s["thirst_damage_per_s"]) * dt, None, DEATH_THIRST)
+        elif player.hp < 100:
+            player.hp = min(100.0, player.hp + float(s["hp_regen_per_s"]) * dt)
+        ent.hp = int(round(player.hp))
+        ent.hurt = now < player.hurt_until
+
+    def damage(self, player: Player, amount: float, attacker: Player | None, reason: int) -> None:
+        if player.conn_key not in self.players or amount <= 0:
+            return
+        player.hp -= amount
+        if attacker is not None:
+            player.last_attacker = attacker.entity.id
+            player.hurt_until = self.clock() + 0.3
+            player.entity.hurt = True
+        player.entity.hp = max(0, int(round(player.hp)))
+        if player.hp <= 0:
+            self.kill(player, attacker, reason)
 
     def _eat(self, player: Player) -> None:
         ent = player.entity
-        reach = ent.rad
-        for food in [e for e in self.entities.values() if e.otype == self.food_type]:
-            if (food.x - ent.x) ** 2 + (food.y - ent.y) ** 2 <= (reach + food.rad * 0.4) ** 2:
+        edible = set(self.edible_object_types())
+        for food in [e for e in self.entities.values() if e.otype in edible and e.otype != OT_BUSH]:
+            if (food.x - ent.x) ** 2 + (food.y - ent.y) ** 2 <= (ent.rad + food.rad * 0.4) ** 2:
                 self.remove(food.id, killer=ent.id)
-                player.xp += self.food_xp
+                player.xp += food.xp_value or self.food_xp
                 player.eaten += 1
-                self.spawn_food()
-        self._maybe_evolve(player)
+                if food.otype in edible and not food.fields.get("meat"):
+                    self.spawn_food()
+        now = self.clock()
+        bush = self.terrain_at(ent.x, ent.y, OT_BUSH, margin=ent.rad * 0.5)
+        if bush is not None and now >= bush.fields.get("_ready_at", 0):
+            bush.fields["_ready_at"] = now + 4.0
+            player.xp += bush.xp_value
+        player.max_xp = max(player.max_xp, player.xp)
+
+    def _predation(self, player: Player, now: float) -> None:
+        if player.conn_key not in self.players:
+            return
+        s = self.survival
+        me = player.entity
+        for other in list(self.players.values()):
+            if other is player or other.conn_key not in self.players:
+                continue
+            ent = other.entity
+            if (ent.x - me.x) ** 2 + (ent.y - me.y) ** 2 > (me.rad + ent.rad * 0.6) ** 2:
+                continue
+            if "inHidingHole" in ent.flags or "underWater" in ent.flags:
+                continue
+            gap = player.tier - other.tier
+            if gap >= int(s["eat_tier_gap"]):
+                gain = int(other.xp * float(s["meat_xp_fraction"])) + 10
+                player.xp += gain
+                player.kills += 1
+                self.kill(other, player, DEATH_EATEN)
+            elif gap >= int(s["bite_tier_gap"]) and now >= player.bite_ready_at:
+                player.bite_ready_at = now + float(s["bite_cooldown_s"])
+                self.damage(other, float(s["bite_damage"]), player, DEATH_TAILBITE)
+                if other.conn_key not in self.players:
+                    player.kills += 1
+                    player.xp += int(other.xp * float(s["meat_xp_fraction"]))
+
+    def kill(self, player: Player, killer: Player | None, reason: int) -> None:
+        """Death: S->C 14 to the victim, the body removed with the killer as 'killer'."""
+        if player.conn_key not in self.players:
+            return
+        self.players.pop(player.conn_key)
+        killer_id = killer.entity.id if killer is not None else None
+        self.remove(player.entity.id, killer=killer_id)
+        respawn_xp = int(player.xp * float(self.survival["respawn_xp_fraction"]))
+        rank = 1 + sum(1 for p in self.players.values() if p.xp > player.xp)
+        play_seconds = int(self.clock() - player.spawned_at)
+        if killer is not None:
+            killed_by = killer.entity.nick or "mope.io"
+        else:
+            killed_by = {DEATH_THIRST: "Thirst"}.get(reason, "Health")
+        self.dead[player.conn_key] = {"respawn_xp": respawn_xp, "reason": reason}
+        self.views[player.conn_key] = View(width=self.views[player.conn_key].width,
+                                           height=self.views[player.conn_key].height) \
+            if player.conn_key in self.views else View()
+        self.send(player.conn_key, gp.msg_death(reason, respawn_xp, "", rank, killed_by, play_seconds,
+                                                player.kills, max(player.max_xp, player.xp), 0))
 
     def next_xp(self, player: Player) -> int:
         nxt = player.tier + 1
@@ -214,14 +596,35 @@ class World:
         tier = self.evolution[nxt]
         old = player.entity
         self.remove(old.id)
+        animal = self.tier_animal(nxt, player.biome)
         new = Entity(self.new_id(), gp.OTYPE_ANIMAL, old.x, old.y, float(tier["radius"]),
-                     subtype=int(tier["animal"]), angle=old.angle, nick=old.nick)
+                     subtype=animal, angle=old.angle, nick=old.nick, biome=old.biome, flags=set(old.flags),
+                     hp=old.hp)
         self.entities[new.id] = new
         player.entity, player.tier = new, nxt
-        player.animal_type, player.speed = int(tier["animal"]), float(tier["speed"])
-        player.announce_animal = True
+        player.animal_type, player.speed = animal, float(tier["speed"])
+        player.announce_animal, player.change_kind = True, 1
+        player.w_ready_at = player.s_ready_at = 0.0
 
     # -- per-client updates ---------------------------------------------------------------------
+    def animal_message(self, player: Player) -> bytes:
+        dangerous, edible = self.danger_lists(player)
+        message = gp.msg_your_animal(player.animal_type, player.entity.id, change_kind=player.change_kind,
+                                     value=self.next_xp(player), ability_w=self.ability_w_type(player),
+                                     ability_s=self.ability_s_type(player), dangerous_animals=dangerous,
+                                     edible_animals=edible, edible_objects=self.edible_object_types())
+        player.announce_animal = False
+        return message
+
+    def ability_header(self, player: Player) -> dict:
+        now = self.clock()
+        w_type, s_type = self.ability_w_type(player), self.ability_s_type(player)
+        return {"w": {"possible": True, "usable": now >= player.w_ready_at, "recharging": now < player.w_ready_at,
+                      "active": now < player.w_active_until, "s_possible": bool(s_type)},
+                "s": {"possible": bool(s_type), "usable": now >= player.s_ready_at,
+                      "recharging": now < player.s_ready_at, "active": now < player.s_active_until},
+                "w_type": w_type, "s_type": s_type}
+
     def build_update(self, conn_key) -> bytes | None:
         player = self.players.get(conn_key)
         view = self.views.get(conn_key)
@@ -231,10 +634,12 @@ class World:
         half_w = view.width / 2 / self.zoom + 120
         half_h = view.height / 2 / self.zoom + 120
         visible = {eid: e for eid, e in self.entities.items()
-                   if abs(e.x - cx) <= half_w + e.rad and abs(e.y - cy) <= half_h + e.rad}
+                   if abs(e.x - cx) <= half_w + (e.rect[0] / 2 if e.rect else e.rad)
+                   and abs(e.y - cy) <= half_h + (e.rect[1] / 2 if e.rect else e.rad)}
         new_objects, updates, removals = [], [], []
         for eid, ent in visible.items():
-            state = (round(ent.x, 2), round(ent.y, 2), ent.rad, round(ent.angle, 1))
+            state = (round(ent.x, 2), round(ent.y, 2), ent.rad, round(ent.angle, 1), ent.hp, ent.biome,
+                     frozenset(ent.flags), ent.hurt)
             if eid not in view.known:
                 new_objects.append(ent)
             elif view.known[eid] != state:
@@ -246,7 +651,11 @@ class World:
                     props[gp.PROP_RAD] = ent.rad
                 if before[3] != state[3] and ent.otype == gp.OTYPE_ANIMAL:
                     props[gp.PROP_ANGLE] = ent.angle
-                if props:
+                if before[4] != state[4] and ent.otype == gp.OTYPE_ANIMAL:
+                    props[gp.PROP_HP] = ent.hp
+                if before[5] != state[5]:
+                    props[gp.PROP_BIOME] = ent.biome
+                if props or before[6:] != state[6:]:
                     updates.append((ent, props))
             view.known[eid] = state
         killers = dict(self.pending_removals)
@@ -254,7 +663,17 @@ class World:
             del view.known[eid]
             removals.append((eid, killers.get(eid)))
         return gp.msg_world_update((cx, cy), self.zoom, True, new_objects, updates, removals,
-                                   xp=player.xp, water=100)
+                                   xp=player.xp, water=int(round(player.water)),
+                                   abilities=self.ability_header(player))
+
+    def leaderboard_for(self, conn_key, size: int = 10) -> bytes | None:
+        player = self.players.get(conn_key)
+        if player is None:
+            return None
+        ranked = sorted(self.players.values(), key=lambda p: (-p.xp, p.entity.id))
+        rows = [(index + 1, p.entity.nick or "mope.io", p.xp) for index, p in enumerate(ranked[:size])]
+        rank = next(index + 1 for index, p in enumerate(ranked) if p is player)
+        return gp.msg_leaderboard((rank, player.entity.nick or "mope.io", player.xp), rows)
 
     def end_tick(self) -> None:
         self.pending_removals.clear()

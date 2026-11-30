@@ -128,7 +128,7 @@ def protocol_checks(config: dict, region: dict, checks: Checks) -> None:
         a.pump(0.3)
         xp_after = a.view.header.get("xp", 0)
         checks.record("P3", "touching food removes it with the player as killer and raises the header XP",
-                      ate and xp_after >= xp_before + food_xp and a.view.header.get("water") == 100,
+                      ate and xp_after >= xp_before + food_xp and 0 < (a.view.header.get("water") or 0) <= 100,
                       f"xp {xp_before} -> {xp_after}, water {a.view.header.get('water')}")
 
         if len(chain) > 1:

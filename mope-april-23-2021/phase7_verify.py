@@ -65,13 +65,18 @@ def patched_client(route):
 class Game:
     """The archived client in Chromium, in game on a real region, with frame injection."""
 
-    def __init__(self, p, config: dict, nick: str = "Probe"):
+    def __init__(self, p, config: dict, nick: str = "Probe", login: dict | None = None):
         from phase4_verify import ClientPage
         self.config = config
         self.browser = launch_chromium(p, args=[f"--host-resolver-rules=MAP {config['public_host']} 127.0.0.1"])
         self.client = ClientPage(self.browser, config)
         self.page = self.client.page
         self.page.route("**/client.js*", patched_client)
+        if login:   # the client keeps its login here and checks it with /auth/@me (phase4_verify.py B2)
+            self.client.context.add_init_script(
+                "try { localStorage.setItem('login_userId', %s); localStorage.setItem('login_passwordToken', %s);"
+                " localStorage.setItem('login_name', %s); } catch (e) {}"
+                % (json.dumps(login["userId"]), json.dumps(login["token"]), json.dumps(login["name"])))
         self.errors: list[tuple[float, str]] = []
         self.logs: list[str] = []
         self.view = gp.ClientView()
