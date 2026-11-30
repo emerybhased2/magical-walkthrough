@@ -82,10 +82,19 @@ def main(argv=None) -> int:
                 me = game.me() or {"x": 1000, "y": 1000}
                 obj = Obj(next(ids), otype, me["x"] + 30, me["y"] + 20, 40, subtype=sub, biome=biome)
                 game.deliver(gp.msg_world_update((me["x"], me["y"]), 1.4, True, [obj], [], []))
-                game.pump(0.25)
+                game.pump(0.5)          # pictures load asynchronously; a short window misses some
                 game.deliver(gp.msg_world_update((me["x"], me["y"]), 1.4, True, [], [], [(obj.id, None)]))
                 for path, status in requests:
+                    # a picture loads once per page, so the type that asked first gets it; pictures under
+                    # gameobj/<n>/ belong to object n whoever asked first
+                    m = re.search(r"/gameobj/(\d+)/", path)
+                    owner = m.group(1) if m and m.group(1) in per_type else key
                     entry = paths.setdefault(path, {"status": status, "object_types": [], "biomes": []})
+                    if owner not in entry["object_types"]:
+                        entry["object_types"].append(owner)
+                    per_type[owner]["pictures"].setdefault(path, status)
+                    if owner != key:
+                        continue
                     if key not in entry["object_types"]:
                         entry["object_types"].append(key)
                     if BIOMES[biome] not in entry["biomes"]:
@@ -95,6 +104,27 @@ def main(argv=None) -> int:
         for path in background:
             paths.setdefault(path, {"status": 200, "object_types": [], "biomes": [], "loaded_by_game": True})
         game.close()
+    # runs see different subsets (pictures load asynchronously, once per page): keep the union of all runs,
+    # with the newest status for each picture (re-checked against the gateway now)
+    try:
+        before = json.loads(DATA.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        before = {}
+    for path, entry in before.get("pictures", {}).items():
+        if path not in paths:
+            paths[path] = entry
+    for key, row in before.get("object_types", {}).items():
+        for path, status in row.get("pictures", {}).items():
+            per_type.setdefault(key, row)["pictures"].setdefault(path, status)
+    origin = f"http://127.0.0.1:{config['web']['port']}"
+    for path, entry in paths.items():
+        try:
+            entry["status"] = common.http_raw("HEAD", origin + path)[0]
+        except OSError:
+            pass
+    for row in per_type.values():
+        for path in row["pictures"]:
+            row["pictures"][path] = paths.get(path, {}).get("status", row["pictures"][path])
     missing = sorted(p for p, e in paths.items() if e["status"] != 200)
     DATA.parent.mkdir(parents=True, exist_ok=True)
     DATA.write_text(json.dumps({"generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),

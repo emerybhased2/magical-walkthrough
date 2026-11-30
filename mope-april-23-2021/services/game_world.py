@@ -45,12 +45,15 @@ OT_SAND, OT_ANTHILL, OT_DUNE, OT_CAVE = 11, 98, 99, 140
 # land: beehive 68 (L7419) dropping honeycomb 69; special food: lilypad 23 (lakes), healing stone 46
 # (img/healingStone[_ocean|_arctic], L7472), egg 63 (specType 1 = golden egg, L7414)
 OT_ARCTICANO, OT_IGLOO, OT_BEEHIVE = 42, 138, 68
+# decoded props (decode_object_images.py): fire 18, snowball 19, spider web 57, Venus flytrap 87
+OT_FIRE, OT_SNOWBALL, OT_WEB, OT_FLYTRAP = 18, 19, 57, 87
 OT_LILYPAD, OT_HEALING_STONE, OT_EGG, OT_HONEYCOMB = 23, 46, 63, 69
 # map file kinds -> the client object types that draw them (draw code L7221-8007, classes 40/100/101)
 KIND_OTYPE = {"lake": OT_LAKE, "hill": OT_HILL, "mud": OT_MUD, "hole": OT_HOLE, "bush": OT_BUSH, "ice": OT_ICE,
               "beach": OT_BEACH, "river": OT_RIVER, "lava": OT_LAVA, "volcano": OT_VOLCANO, "oasis": OT_OASIS,
               "tree": OT_TREE, "sand": OT_SAND, "anthill": OT_ANTHILL, "dune": OT_DUNE, "cave": OT_CAVE,
-              "arcticano": OT_ARCTICANO, "igloo": OT_IGLOO, "beehive": OT_BEEHIVE}
+              "arcticano": OT_ARCTICANO, "igloo": OT_IGLOO, "beehive": OT_BEEHIVE, "fire": OT_FIRE,
+              "snowball": OT_SNOWBALL, "web": OT_WEB, "flytrap": OT_FLYTRAP}
 # river current 40: specType picks the flow (L24016: 1 -> speedX -1, 3 -> speedY -1, 2/3 vertical)
 RIVER_FLOW = {"right": (0, (1, 0)), "left": (1, (-1, 0)), "down": (2, (0, 1)), "up": (3, (0, -1))}
 DEATH_BURNING = 13
@@ -114,6 +117,7 @@ class Player:
     team: int = 0
     hole_id: int = 0
     pending_choice: dict | None = None    # open upgrade menu: tier, offered animals, deadline
+    trap_free_at: float = 0.0             # a flytrap cannot grab the player again before this
 
 
 # The client eases its camera and every object from where it is drawn now to the newest server value over
@@ -361,7 +365,7 @@ class World:
     MINIMAP_HEIGHT = 250     # the client's minimap canvas height in pixels (_0x50d1b4, L28849); scale fields are 1
 
     MINIMAP_CIRCLES = (OT_LAKE, OT_HILL, OT_MUD, OT_LAVA, OT_VOLCANO, OT_ICE, OT_OASIS, OT_DUNE, OT_SAND,
-                       OT_ARCTICANO)
+                       OT_ARCTICANO, OT_FIRE)
 
     def minimap_groups(self) -> list:
         """S->C 107 shape groups in minimap pixels: biome rectangles and rivers (by centre, L26972; the client
@@ -681,6 +685,8 @@ class World:
             speed *= float(self.survival.get("ice_speed", 1.3))
         if "eff_dirty" in player.entity.flags:               # sinking sand
             speed *= float(self.survival.get("sand_speed", 0.8))
+        if "eff_isOnSpiderWeb" in player.entity.flags:       # sticky web
+            speed *= float(self.survival.get("web_speed", 0.6))
         if player.biome != self.animal_home(player.animal_type) and \
                 not (player.biome in ("land", "desert", "arctic") and self.animal_home(player.animal_type) != "ocean"):
             speed *= float(self.survival["wrong_biome_speed"])
@@ -724,12 +730,21 @@ class World:
                 break
         player.hole_id = hole.id if hole is not None else 0
         on_sand = self.terrain_at(ent.x, ent.y, OT_SAND) is not None
+        in_web = self.terrain_at(ent.x, ent.y, OT_WEB) is not None
+        in_fire = self.terrain_at(ent.x, ent.y, OT_FIRE, margin=-ent.rad * 0.3) is not None
+        trap = self.terrain_at(ent.x, ent.y, OT_FLYTRAP, margin=-ent.rad * 0.2)
+        if trap is not None and player.tier <= int(s.get("flytrap_max_tier", 2)) and now >= player.trap_free_at:
+            # a Venus flytrap snaps small animals: held for a moment, then free for a while
+            player.stunned_until = now + float(s.get("flytrap_hold_s", 1.5))
+            player.trap_free_at = now + float(s.get("flytrap_hold_s", 1.5)) + 4.0
+        grabbed = now < player.stunned_until and trap is not None
         flags = ent.flags
         for name, on in (("inWater", in_lake or in_ocean), ("eff_isInMud", in_mud),
                          ("inHidingHole", hole is not None), ("eff_dirty", on_sand),
                          ("usingAbility", now < player.w_active_until),
                          ("underWater", now < player.s_active_until and in_ocean),
-                         ("inLava", in_lava), ("eff_onFire", in_lava), ("iceSliding", on_ice)):
+                         ("inLava", in_lava), ("eff_onFire", in_lava or in_fire), ("iceSliding", on_ice),
+                         ("eff_isOnSpiderWeb", in_web), ("eff_grabbedByFlytrap", grabbed)):
             (flags.add if on else flags.discard)(name)
         # water
         drain = float(s["water_drain_per_s"])
@@ -745,13 +760,14 @@ class World:
             player.boosting = False
         (flags.add if player.water <= 25 else flags.discard)("lowWat")
         # health
-        if in_lava:
-            self.damage(player, float(s.get("lava_damage_per_s", 25)) * dt, None, DEATH_BURNING)
+        if in_lava or in_fire:
+            rate = float(s.get("lava_damage_per_s", 25)) if in_lava else float(s.get("fire_damage_per_s", 12))
+            self.damage(player, rate * dt, None, DEATH_BURNING)
             if player.conn_key not in self.players:
                 return
         if player.water <= 0:
             self.damage(player, float(s["thirst_damage_per_s"]) * dt, None, DEATH_THIRST)
-        elif player.hp < 100 and not in_lava:
+        elif player.hp < 100 and not in_lava and not in_fire:
             player.hp = min(100.0, player.hp + float(s["hp_regen_per_s"]) * dt)
         ent.hp = int(round(player.hp))
         ent.hurt = now < player.hurt_until

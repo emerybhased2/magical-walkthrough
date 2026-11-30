@@ -492,11 +492,14 @@
         49,
         49,
         50,
-        51
+        51,
+        93
       ],
       "volcano": [
         22,
-        24
+        24,
+        75,
+        75
       ]
     },
     "food_xp_by_type": {
@@ -518,7 +521,9 @@
       "31": 8,
       "37": 6,
       "39": 10,
-      "51": 8
+      "51": 8,
+      "75": 9,
+      "93": 12
     },
     "survival": {
       "_comment": "rates per second; tier gaps decide who eats (whole) and who bites whom",
@@ -541,7 +546,11 @@
       "ice_speed": 1.3,
       "fruit_every_s": 6,
       "fruit_per_tree": 3,
-      "fruit_xp": 15
+      "fruit_xp": 15,
+      "fire_damage_per_s": 12,
+      "web_speed": 0.6,
+      "flytrap_max_tier": 2,
+      "flytrap_hold_s": 1.5
     },
     "abilities": {
       "_comment": "W ability type per animal (header field 10; names in the client's ability table); effects: dash, strike (damage in reach), stun, hide, dive. Ocean animals get S = 101 Dive.",

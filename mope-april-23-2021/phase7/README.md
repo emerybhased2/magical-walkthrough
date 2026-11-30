@@ -12,7 +12,9 @@ python phase7_verify.py --only readers --measure   # also measure byte counts of
 python -m unittest discover -s tests    # includes tests/test_layouts.py, test_survival.py, test_maps.py
 ruby make_map.rb                        # (re)generate config/maps/balanced.json (ruby make_map.rb --help)
 python make_sounds.py                   # (re)write the six replacement sounds
-python make_object_images.py            # (re)draw the food, tree, anthill and cave pictures
+python make_object_images.py            # (re)draw every generated object picture
+python decode_object_images.py          # which pictures each object needs (run with the stack up)
+python decode_upgrade_images.py         # which skins each upgrade-menu animal needs
 # http://localhost:8080/__local/admin   # region / player status page (this computer only)
 ```
 
@@ -140,15 +142,16 @@ map is not in any archive (it travels over the game socket, which web archives d
 copy it. A map file lists biome rectangles, circular biome areas (the volcano) and objects. The same seed and
 settings always give the same file, so it can be generated, hand-edited and committed.
 
-`config/maps/balanced.json` (seed 2021, 6400 × 4800, 161 objects):
+`config/maps/balanced.json` (seed 2021, 6400 × 4800, 187 objects):
 
 - **Biomes and water:** ocean bands west and east with beaches, arctic across the top, desert across the bottom,
   land in the middle around a volcano. Two rivers: one flowing south from the arctic, one east into the sea.
-- **Land:** lakes, hills, mud, hiding holes, berry bushes, banana and pear trees, and beehives by the trees.
-- **Arctic:** lakes, ice, hiding holes, igloos and two arctic volcanoes.
-- **Volcano:** lava pools around it.
+- **Land:** lakes, hills, mud, hiding holes, berry bushes, banana and pear trees, beehives by the trees, and
+  spider webs.
+- **Arctic:** lakes, ice, hiding holes, igloos, two arctic volcanoes and snowball piles.
+- **Volcano:** lava pools and fires around it.
 - **Desert** (the archived client's desert objects): oases, dunes, sinking sand, caves, anthills, coconut palms,
-  hills and holes.
+  Venus flytraps, hills and holes.
 
 | Kind | Object | Behaviour |
 |---|---|---|
@@ -161,6 +164,10 @@ settings always give the same file, so it can be generated, hand-edited and comm
 | sand | 11 | sinking sand: slower (`sand_speed`) |
 | anthill | 98 | XP when touched, every 6 s (`anthill_xp`) |
 | igloo | 138 | arctic hiding spot like a cave (header 17) |
+| fire | 18 | burns like lava, more gently (`fire_damage_per_s`) |
+| web | 57 | sticky: slower (`web_speed`, `eff_isOnSpiderWeb`) |
+| flytrap | 87 | snaps small tiers (`flytrap_max_tier`): held 1.5 s (`eff_grabbedByFlytrap`), then free for 4 s |
+| snowball | 19 | scenery |
 | beehive | 68 | drops honeycomb (69), up to 2 |
 | arcticano, dune, volcano, beach | 42, 99, 47, 33 | scenery and biome |
 | lake, hill, mud, hole, bush | 4, 15, 7, 8, 27 | as before |
@@ -175,8 +182,8 @@ All of them are types the archived client draws as food:
 | land | berries 3, green plants 6 and 25, seeds 22 and 24, raspberries 31; bananas 29 and pears 32 from trees |
 | ocean | seaweed 35, starfish 36, kelp 37, clams 38, conches 39 |
 | arctic | arctic nuts 48, cloudberries 60 |
-| desert | carrots 49, watermelons 50, watermelon slices 51; coconuts 30 from palms |
-| volcano | seeds 22 and 24 |
+| desert | carrots 49, watermelons 50, watermelon slices 51, cactus pears 93; coconuts 30 from palms |
+| volcano | seeds 22 and 24, chillies 75 |
 
 `gameplay.special_food` adds food that belongs to a place:
 
@@ -206,6 +213,16 @@ The 73 animals request 123 skin pictures:
 - Pictures dropped at those exact paths in the snapshot (or in `custom_assets/generated/`) are picked up with no
   code change.
 
+## Object pictures (decoded)
+
+`decode_object_images.py` does for objects what the upgrade decode does for animals. It places one of every
+object type and registered sub-type (175) next to the player in the real client, in each of the five biomes,
+and records every picture the page requests, skipping animal skins. Pictures load asynchronously and only
+once per page, so each run sees a subset. The script keeps the union of all runs, rechecks every path against
+the gateway, and credits `gameobj/<n>/` pictures to object n. Results are in
+[`OBJECT_IMAGES.md`](OBJECT_IMAGES.md) and `data/object_images.json`. With the generated pictures in place, every
+recorded path is served.
+
 ## Generated pictures
 
 Many objects draw only from image files that no archive holds (images/data/coverage.json lists them as
@@ -215,7 +232,15 @@ draws simple original stand-ins with Pillow (flat shapes, nothing taken from the
 client requests. That covers `img/<food>.png`, the `_e` "edible" versions with a bright ring,
 `gameobj/101/<tree>/trunk.png` + canopies, `img/desert/anthill/anthill.png`,
 `gameobj/140/<biome>/cave_top.png` / `cave_bottom.png`, the igloo `gameobj/138/138.png`, eggs and golden eggs,
-and the three healing stones. Animal skins are not drawn: those are the game's characters. They go into `custom_assets/generated/`, served after the
+and the three healing stones.
+
+Everything the object decode found missing is drawn in the same flat style: soft dark outline, one
+highlight, and an edible ring for `_e` versions. That covers fire frames (`gameobj/18/0/0-4`), object 70's
+frames, the remains wisp (74), the chilli (75), stones (78), the crate (84), the cactus pear (93), the arctic
+volcano top, the Venus flytrap's base, stem and jaws, the disaster icons (cold wave, dust wave, heat wave,
+tsunami), the quill, snowball, target, spider web and sleigh. Any other decoded path without a specific drawing
+gets the shared-style token, with a colour derived from its path (`token`). Animal skins are not drawn: those are
+the game's characters. They go into `custom_assets/generated/`, served after the
 archive like the sounds.
 
 ## World-update header fields
@@ -259,4 +284,7 @@ clients. The hosted edge never forwards `/__local` paths, so a public backend do
   pie leaderboard, apocalypse events) are not reconstructed. Free-for-all only.
 - Ability effects beyond the five kinds above. Each animal's original power (kicks that knock back, croc drag,
   octopus disguise visuals, …) would need behaviour the client only hints at.
+- Objects whose role the client does not reveal, or that belong to modes and abilities not reconstructed, are
+  drawable but not placed on the map: team stones (78), the remains wisp (74), the crate (84), object 70, foods
+  82, 89–92 and 95–97, ability effects (14:…), disasters, quills, the target marker and the sleigh.
 - The original server's numbers, as above.

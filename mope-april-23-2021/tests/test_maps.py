@@ -45,7 +45,8 @@ class MapFileTests(unittest.TestCase):
         self.assertEqual(sorted(b["biome"] for b in data["biomes"]), ["arctic", "desert", "land", "ocean", "ocean"])
         kinds = Counter(o["kind"] for o in data["objects"])
         for kind in ("lake", "hill", "mud", "hole", "bush", "tree", "ice", "oasis", "lava", "volcano", "river",
-                     "beach", "dune", "sand", "cave", "anthill", "beehive", "igloo", "arcticano"):
+                     "beach", "dune", "sand", "cave", "anthill", "beehive", "igloo", "arcticano", "fire", "web",
+                     "flytrap", "snowball"):
             self.assertGreater(kinds[kind], 0, kind)
 
     @unittest.skipUnless(shutil.which("ruby"), "ruby not installed")
@@ -190,6 +191,29 @@ class MapWorldTests(unittest.TestCase):
         player.hp = 40.0
         self.step()
         self.assertGreaterEqual(player.hp, 69)
+
+    def test_webs_slow_fires_burn_and_flytraps_hold_small_animals(self):
+        web = self.first(57)
+        player = self.put(web.x, web.y)
+        self.step()
+        self.assertIn("eff_isOnSpiderWeb", player.entity.flags)
+        self.assertAlmostEqual(self.world._speed(player, self.clock.t), 200 * 0.6)
+        fire = self.first(18)
+        player.entity.x, player.entity.y, player.target = fire.x, fire.y, (fire.x, fire.y)
+        self.step(0.5)
+        self.assertLess(player.hp, 100)
+        self.assertIn("eff_onFire", player.entity.flags)
+        trap = self.first(87)
+        player.entity.x, player.entity.y, player.target = trap.x, trap.y, (trap.x, trap.y)
+        self.step()
+        self.assertIn("eff_grabbedByFlytrap", player.entity.flags)
+        self.assertEqual(self.world._speed(player, self.clock.t), 0.0)
+        self.assertEqual(self.world.biome_at(trap.x, trap.y), "desert")
+
+    def test_snowballs_in_the_arctic_and_fires_by_the_volcano(self):
+        self.assertTrue(all(self.world.biome_at(e.x, e.y) == "arctic" for e in self.world.terrain if e.otype == 19))
+        self.assertTrue(all(self.world.biome_at(e.x, e.y) in ("volcano", "land") for e in self.world.terrain
+                            if e.otype == 18))
 
     def test_igloo_shelters_like_a_cave(self):
         igloo = self.first(138)

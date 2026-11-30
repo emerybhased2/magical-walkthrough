@@ -21,7 +21,7 @@
 #     "biomes":  [ {"biome": "land|ocean|arctic|desert", "x", "y", "w", "h"} ]   rectangles, later wins
 #     "areas":   [ {"biome": "volcano", "x", "y", "r"} ]                         circular biome zones
 #     "objects": [ {"kind": "lake|hill|mud|hole|bush|tree|ice|oasis|lava|volcano|dune|sand|cave|anthill|
-#                   beehive|igloo|arcticano",
+#                   beehive|igloo|arcticano|fire|snowball|web|flytrap",
 #                   "x", "y", "r", ...},
 #                  {"kind": "river|beach", "x", "y", "w", "h", "flow": "up|down|left|right"} ]
 #     "food":    {"total": n} }
@@ -33,6 +33,7 @@ opts = {
   seed: 2021, name: "balanced", width: 6400, height: 4800, ocean: 0.16, arctic: 0.27, desert: 0.27,
   lakes: 16, hills: 14, mud: 8, holes: 18, bushes: 22, trees: 10, ice: 8, oases: 5, lava: 5, food: 900,
   dunes: 9, sand: 12, caves: 5, anthills: 6, palms: 5, beehives: 6, igloos: 5, arcticanos: 2,
+  flytraps: 6, webs: 8, fires: 4, snowballs: 8,
   out: nil
 }
 OptionParser.new do |o|
@@ -45,7 +46,7 @@ OptionParser.new do |o|
   o.on("--arctic F", Float, "arctic band, fraction of the height (0.27)") { |v| opts[:arctic] = v }
   o.on("--desert F", Float, "desert band, fraction of the height (0.27)") { |v| opts[:desert] = v }
   %i[lakes hills mud holes bushes trees ice oases lava food dunes sand caves anthills palms beehives igloos
-     arcticanos].each do |key|
+     arcticanos flytraps webs fires snowballs].each do |key|
     o.on("--#{key} N", Integer, "how many #{key}") { |v| opts[key] = v }
   end
   o.on("--out PATH", "output file (default config/maps/<name>.json)") { |v| opts[:out] = v }
@@ -130,6 +131,7 @@ around_volcano = [center[0] - volcano_r - 260, center[1] - volcano_r - 260,
                   ->(x, y, r) { near_volcano.call(x, y, r) }]
 
 scatter(objects, "lava", opts[:lava], around_volcano, 45, 75)
+scatter(objects, "fire", opts[:fires], around_volcano, 30, 45)
 land_box = land + [away_from_volcano]
 scatter(objects, "lake", (opts[:lakes] * 0.6).round, land_box, 80, 140)
 scatter(objects, "hill", (opts[:hills] * 0.65).round, land_box, 80, 130)
@@ -138,6 +140,7 @@ scatter(objects, "hole", (opts[:holes] * 0.6).round, land_box, 34, 44)
 scatter(objects, "bush", opts[:bushes], land_box, 38, 50)
 fruits = [29, 32] # banana, pear on land; coconut palms grow in the desert (client object types)
 scatter(objects, "tree", opts[:trees], land_box, 60, 80, -> { { food: fruits[RNG.rand(fruits.size)] } })
+scatter(objects, "web", opts[:webs], land_box, 45, 65)
 
 # beehives hang by the land trees (they drop honeycomb)
 objects.select { |o| o[:kind] == "tree" }.first(opts[:beehives]).each do |tree|
@@ -149,6 +152,7 @@ end
 arctic = [land_x0, 0, land_x1, arctic_h - 40]
 scatter(objects, "arcticano", opts[:arcticanos], arctic, 110, 150)
 scatter(objects, "igloo", opts[:igloos], arctic, 60, 80)
+scatter(objects, "snowball", opts[:snowballs], arctic, 25, 40)
 scatter(objects, "lake", opts[:lakes] - (opts[:lakes] * 0.6).round, arctic, 80, 130)
 scatter(objects, "ice", opts[:ice], arctic, 90, 150)
 scatter(objects, "hole", (opts[:holes] * 0.25).round, arctic, 34, 44)
@@ -160,6 +164,7 @@ scatter(objects, "dune", opts[:dunes], desert, 90, 150)
 scatter(objects, "tree", opts[:palms], desert, 60, 80, { food: 30 })
 scatter(objects, "anthill", opts[:anthills], desert, 40, 55)
 scatter(objects, "sand", opts[:sand], desert, 55, 95)
+scatter(objects, "flytrap", opts[:flytraps], desert, 40, 55)
 scatter(objects, "hill", opts[:hills] - (opts[:hills] * 0.65).round, desert, 80, 130)
 scatter(objects, "hole", opts[:holes] - (opts[:holes] * 0.6).round - (opts[:holes] * 0.25).round, desert, 34, 44)
 
