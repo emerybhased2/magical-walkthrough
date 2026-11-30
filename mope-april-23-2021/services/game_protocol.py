@@ -50,6 +50,8 @@ HDR_ABIL_W = 4      # UInt8 bits (L4436): 1 possible, 2 S possible, 3 swap slots
 HDR_ABIL_S = 5      # UInt8 bits (L4448): 0 S possible, 1 swap, 2 S active, 3 S usable, 4 S recharging
 HDR_ABIL_W_TYPE = 10    # UInt16 W ability type (ability table, EVIDENCE.md)
 HDR_ABIL_S_TYPE = 19    # UInt16 S ability type
+HDR_HIDING_HOLE = 17    # UInt32 id of the hiding hole I am in (L4492; holes compare it with their id, L25833)
+HDR_MY_TEAM = 18        # UInt8 my team (L4493; drawn on the UI animal, L1760)
 
 OP_LEADERBOARD = 8      # S->C (L3919): UInt16 my rank, String my name, UInt32 my score, UInt8 n x (rank, name, score)
 OP_PLAYER_COUNT = 10    # S->C (L3943): UInt16 players on server, UInt16 x10 (client answers with a 255 ping)
@@ -373,7 +375,8 @@ def encode_update(obj, props: dict) -> bytes:
 
 def msg_world_update(camera: tuple[float, float], zoom: float, alive: bool, new_objects: list,
                      updates: list[tuple[object, dict]], removals: list[tuple[int, int | None]],
-                     xp: int | None = None, water: int | None = None, abilities: dict | None = None) -> bytes:
+                     xp: int | None = None, water: int | None = None, abilities: dict | None = None,
+                     hiding_hole: int | None = None, team: int | None = None) -> bytes:
     w = PacketWriter(OP_WORLD_UPDATE)
     fields = [(HDR_ZOOM, lambda: w.u16(_u16(zoom * 1000))),
               (HDR_CAMERA, lambda: w.u16(_u16(camera[0] * 4)).u16(_u16(camera[1] * 4)))]
@@ -381,6 +384,10 @@ def msg_world_update(camera: tuple[float, float], zoom: float, alive: bool, new_
         fields.append((HDR_XP, lambda: w.u32(max(0, int(xp)))))
     if water is not None:
         fields.append((HDR_WATER, lambda: w.u8(max(0, min(100, int(water))))))
+    if hiding_hole is not None:
+        fields.append((HDR_HIDING_HOLE, lambda: w.u32(hiding_hole)))
+    if team is not None:
+        fields.append((HDR_MY_TEAM, lambda: w.u8(team)))
     if abilities is not None:
         w_bits, s_bits = ability_bits(abilities)
         fields += [(HDR_ABIL_W_TYPE, lambda: w.u16(abilities["w_type"])),
@@ -480,7 +487,7 @@ def _decode_new_object(r: PacketReader) -> dict:
         r.u8()
         flags = read_bit_group(r) + [False] * ANIMAL_FLAG_BITS
         obj["flags"] = {name for name, on in zip(ANIMAL_FLAGS, flags[2:]) if on}
-        r.u16(), r.u8()
+        obj["wins1v1"], obj["team"] = r.u16(), r.u8()
         obj["fields"] = read_fields(r, animal_layout(obj["subtype"]))
     else:
         obj["fields"] = read_fields(r, object_layout(obj["otype"], obj["subtype"]))
@@ -508,6 +515,10 @@ def decode_world_update(data: bytes, alive: bool = True) -> dict:
             header["water"] = r.u8()
         elif field_id in (HDR_ABIL_W_TYPE, HDR_ABIL_S_TYPE):
             header["w_type" if field_id == HDR_ABIL_W_TYPE else "s_type"] = r.u16()
+        elif field_id == HDR_HIDING_HOLE:
+            header["hiding_hole"] = r.u32()
+        elif field_id == HDR_MY_TEAM:
+            header["team"] = r.u8()
         elif field_id in (HDR_ABIL_W, HDR_ABIL_S):
             header["w_bits" if field_id == HDR_ABIL_W else "s_bits"] = r.u8()
         else:

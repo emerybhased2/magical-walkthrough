@@ -290,8 +290,12 @@ class RegionServer:
 
     # -- master registration -----------------------------------------------------
     def _payload(self) -> dict:
+        ranked = sorted(self.world.players.values(), key=lambda p: -p.xp)[:10]
+        top = [{"nick": p.entity.nick or "mope.io", "animal": p.animal_type, "xp": p.xp, "biome": p.biome}
+               for p in ranked]
         return {"id": self.region["id"], "port": int(self.region["port"]), "pid": os.getpid(),
-                "version": VERSION, "players": self.players, "sessions": len(self.resumable) + self.players}
+                "version": VERSION, "players": self.players, "sessions": len(self.resumable) + self.players,
+                "alive": len(self.world.players), "top": top}
 
     async def _call_master(self, path: str, payload: dict) -> bool:
         url = common.master_url(self.config) + path

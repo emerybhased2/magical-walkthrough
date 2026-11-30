@@ -94,6 +94,8 @@ class Player:
     stunned_until: float = 0.0
     biome: str = "land"
     chat_ready_at: float = 0.0
+    team: int = 0
+    hole_id: int = 0
 
 
 @dataclass
@@ -147,6 +149,10 @@ class World:
         self.abilities = {**DEFAULT_ABILITIES, **abilities,
                           "effects": {**DEFAULT_ABILITIES["effects"], **(abilities.get("effects") or {})}}
         self.regions = [dict(r) for r in game.get("biomes", [])]
+        # teams: 0 = free for all; n > 1 = players are dealt into n teams that cannot bite or eat each other.
+        # The client only colours teams in its Team game mode (mode 3, not reconstructed); teamID still
+        # goes out on every animal (property 108).
+        self.teams = int(game.get("teams", 0))
         self.terrain_config = game.get("terrain") or {}
         pumpkins = game.get("pumpkins", {})
         self.pumpkin_count = int(pumpkins.get("count", 0))
@@ -321,6 +327,10 @@ class World:
         self.entities[ent.id] = ent
         player = Player(ent, conn_key, animal, (x, y), float(entry["speed"]), xp=start_xp, tier=tier,
                         spawned_at=self.clock(), max_xp=start_xp, change_kind=2)
+        if self.teams > 1:
+            counts = [sum(1 for p in self.players.values() if p.team == t) for t in range(1, self.teams + 1)]
+            player.team = 1 + counts.index(min(counts))
+            ent.team = player.team
         self.players[conn_key] = player
         self.views[conn_key] = View(width=canvas[0] or 1280, height=canvas[1] or 800)
         return player
@@ -402,7 +412,7 @@ class World:
         reach = me.rad * float(self.abilities["w_reach"])
         if kind in ("strike", "stun"):
             for other in self.players.values():
-                if other is player or other.hp <= 0:
+                if other is player or other.hp <= 0 or (self.teams > 1 and other.team == player.team):
                     continue
                 ent = other.entity
                 if (ent.x - me.x) ** 2 + (ent.y - me.y) ** 2 > (reach + ent.rad) ** 2:
@@ -482,6 +492,7 @@ class World:
         in_ocean = player.biome == "ocean"
         in_mud = self.terrain_at(ent.x, ent.y, OT_MUD) is not None
         hole = self.terrain_at(ent.x, ent.y, OT_HOLE, margin=-ent.rad * 0.3)
+        player.hole_id = hole.id if hole is not None and player.tier <= int(s["hide_max_tier"]) else 0
         flags = ent.flags
         for name, on in (("inWater", in_lake or in_ocean), ("eff_isInMud", in_mud),
                          ("inHidingHole", hole is not None and player.tier <= int(s["hide_max_tier"])),
@@ -551,6 +562,8 @@ class World:
                 continue
             if "inHidingHole" in ent.flags or "underWater" in ent.flags:
                 continue
+            if self.teams > 1 and other.team == player.team:
+                continue
             gap = player.tier - other.tier
             if gap >= int(s["eat_tier_gap"]):
                 gain = int(other.xp * float(s["meat_xp_fraction"])) + 10
@@ -600,6 +613,7 @@ class World:
         new = Entity(self.new_id(), gp.OTYPE_ANIMAL, old.x, old.y, float(tier["radius"]),
                      subtype=animal, angle=old.angle, nick=old.nick, biome=old.biome, flags=set(old.flags),
                      hp=old.hp)
+        new.team = getattr(old, "team", 0)
         self.entities[new.id] = new
         player.entity, player.tier = new, nxt
         player.animal_type, player.speed = animal, float(tier["speed"])
@@ -664,7 +678,8 @@ class World:
             removals.append((eid, killers.get(eid)))
         return gp.msg_world_update((cx, cy), self.zoom, True, new_objects, updates, removals,
                                    xp=player.xp, water=int(round(player.water)),
-                                   abilities=self.ability_header(player))
+                                   abilities=self.ability_header(player), hiding_hole=player.hole_id,
+                                   team=player.team if self.teams > 1 else None)
 
     def leaderboard_for(self, conn_key, size: int = 10) -> bytes | None:
         player = self.players.get(conn_key)

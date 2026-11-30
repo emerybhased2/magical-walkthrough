@@ -49,7 +49,27 @@ KNOWN_GAPS = [
     (re.compile(r"^/audio/.+\.(mp3|ogg|wav)$"), "audio: no archive used holds mope.io audio"),
     (re.compile(r"^/img/howToPlay\d*\.png$"), "how-to-play images: not archived"),
     (re.compile(r"^/none$"), "client sets the logged-out avatar <img src='none'> (original behaviour)"),
+    # Phase 7 spawns biome food and sends W ability types: the client then asks for food and ability-icon
+    # images that images/data/coverage.json lists as not archived anywhere (abilities: 0 archived files).
+    (re.compile(r"^/assets/s/\d+/skins/[A-Za-z0-9_]+\.png$"), "ability icons (skins/<animal>.png): not archived"),
 ]
+
+
+def _unarchived_catalogue_paths() -> list:
+    """Every concrete image path the image catalogue marks as held by no archive."""
+    try:
+        coverage = json.loads((PROJECT / "images" / "data" / "coverage.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    paths = sorted({c["path"] for c in coverage.get("concretePaths", []) if not c.get("archived")})
+    if not paths:
+        return []
+    alternatives = "|".join(re.escape(p) for p in paths)
+    return [(re.compile(rf"^(/assets/s/\d+)?/({alternatives})$"),
+             f"{len(paths)} images the catalogue lists as not archived (images/data/coverage.json)")]
+
+
+KNOWN_GAPS += _unarchived_catalogue_paths()
 
 
 def gateway(config: dict) -> str:

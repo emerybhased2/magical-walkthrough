@@ -188,7 +188,7 @@ The ledger reproduces every layout Phase 5 had confirmed by hand:
 `tests/test_gameplay_evidence.py` covers the alias resolution, the registry, the effective readers,
 the tables and the field chains.
 
-### Task 30A — Protocol-exact object and animal coverage (not implemented)
+### Task 30A — Protocol-exact object and animal coverage (done in Phase 7, see ../phase7/README.md)
 
 - **Goal.** Generate the object encoders from the ledger instead of writing them by hand, so every
   object type and every animal type can be sent with exactly the fields its class reads.
@@ -199,7 +199,7 @@ the tables and the field chains.
   - every registered class encodes and decodes with no bytes left over;
   - the real client renders a sample of every object type and every animal without page errors.
 
-### Task 30B — Survival loop (not implemented)
+### Task 30B — Survival loop (done in Phase 7, see ../phase7/README.md)
 
 - **Predation.** Uses the dangerous and edible lists of S→C 18: who may eat whom.
 - **HP.** HP updates (property 4) and the hurt flag.
@@ -213,7 +213,7 @@ the tables and the field chains.
 - **Done when:** a verifier plays a full life through the real client (eat, grow, get eaten, see
   the death screen, respawn), and every message involved decodes with the client's layouts.
 
-## Not reconstructed yet (open work)
+## Not reconstructed yet (open work at the end of Phase 5; most of it is done in [Phase 7](../phase7/README.md))
 
 - Animals past the default chain, and the classes with extra reader fields (types 7 and up
   override `readCustomData_*`, so they need those fields before they can be sent).

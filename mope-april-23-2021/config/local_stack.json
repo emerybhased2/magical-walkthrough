@@ -16,7 +16,8 @@
       "domain_lock_shim": true
     },
     "asset_fallbacks": [
-      "archive/images/files/mope.io"
+      "archive/images/files/mope.io",
+      "custom_assets/generated"
     ]
   },
   "master": {

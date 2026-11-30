@@ -236,6 +236,15 @@ file that exists. The site serves a 200 HTML page for unknown paths, so only rea
 snapshot holds 622 images, with files for all 103 animals. It is kept separate from the archived client's art,
 which these files do not replace. Details: [`live/README.md`](live/README.md).
 
+## Phase 7 — full gameplay reconstruction
+
+Every object and animal layout (175 object classes, 114 animal classes) is proven byte-for-byte in the real
+client. On top of that sits the full game loop: biomes (land, ocean, arctic, desert) with lakes, hills, mud,
+hiding holes and berry bushes; water and thirst; HP, bites and being eaten; the client's death screen and
+respawn; boost, W abilities and the ocean Dive; leaderboard, player count and chat; optional teams; replacement
+sounds; and a local admin page at `/__local/admin`. See [`phase7/README.md`](phase7/README.md);
+`python phase7_verify.py` runs 10 checks in Chromium, including a whole life from spawn to being eaten to respawn.
+
 ## Phase 6 — integration, final verification, startup and maintenance
 
 ```bash

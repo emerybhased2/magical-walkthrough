@@ -175,6 +175,7 @@ class SurvivalTests(Base):
         self.step()
         self.assertIn("b", self.world.players)
         self.assertIn("inHidingHole", victim.entity.flags)
+        self.assertEqual(gp.decode_world_update(self.world.build_update("b"))["header"]["hiding_hole"], hole.id)
 
     def test_respawn_keeps_part_of_the_xp(self):
         player = self.spawn("a", "Again", 2000, 1000)
@@ -226,6 +227,25 @@ class AbilityTests(Base):
         self.assertLess(player.water, 100 - 5)
 
 
+class TeamTests(unittest.TestCase):
+    def test_teammates_do_not_eat_each_other_and_team_id_is_sent(self):
+        clock = Clock()
+        world = World(config(teams=2), rng=random.Random(4), clock=clock)
+        players = [world.spawn_player(k, k, (1280, 800)) for k in "abc"]
+        self.assertEqual([p.team for p in players], [1, 2, 1])
+        big, _, small = players
+        big.xp = TIERS[3]["xp"]
+        for _ in range(3):
+            world._maybe_evolve(big)
+        for p in (big, small):
+            p.entity.x, p.entity.y, p.target = 2000, 1000, (2000, 1000)
+        clock.t += 0.1
+        world.tick(0.1)
+        self.assertIn("c", world.players)
+        new = gp.decode_world_update(gp.msg_world_update((0, 0), 1, True, [big.entity], [], []))["new"][0]
+        self.assertEqual(new["team"], 1)      # property 108 teamID in the animal's appear data
+
+
 class SocialTests(Base):
     def test_leaderboard_ranks_by_xp(self):
         a = self.spawn("a", "Alpha", 2000, 1000)
@@ -260,6 +280,19 @@ class SocialTests(Base):
         view = gp.ClientView()
         view.feed(gp.msg_player_count(7))
         self.assertEqual(view.player_count, 7)
+
+
+
+
+class AdminTests(unittest.TestCase):
+    def test_master_keeps_only_plain_top_rows(self):
+        from services.master_server import sanitize_top
+        rows = sanitize_top([{"nick": "x" * 40, "animal": "5", "xp": -3, "biome": "ocean"}, "junk",
+                             {"nick": "ok", "animal": "nope"}] + [{"nick": str(i), "animal": 1, "xp": i}
+                                                                  for i in range(20)])
+        self.assertEqual(rows[0], {"nick": "x" * 15, "animal": 5, "xp": 0, "biome": "ocean"})
+        self.assertEqual(len(rows), 10)
+        self.assertEqual(sanitize_top(None), [])
 
 
 if __name__ == "__main__":

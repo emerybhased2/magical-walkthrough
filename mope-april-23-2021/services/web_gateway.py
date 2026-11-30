@@ -217,6 +217,16 @@ class Gateway:
             notes.append(f"shop buy-all button ({count})")
         return data, notes
 
+    def animal_names(self) -> dict:
+        """Animal id -> name from the evidence ledger (admin page)."""
+        if getattr(self, "_animal_names", None) is None:
+            try:
+                ledger = json.loads((PROJECT / "phase5" / "data" / "gameplay_evidence.json").read_text("utf-8"))
+                self._animal_names = {str(a["id"]): a["name"] for a in ledger.get("animals", [])}
+            except (OSError, ValueError):
+                self._animal_names = {}
+        return self._animal_names
+
     def static_path(self, path: str) -> Path | None:
         rel = unquote(path).lstrip("/") or "index.html"
         if ".." in rel.replace("\\", "/").split("/"):
@@ -293,6 +303,22 @@ def make_handler(gw: Gateway):
             if path == "/__local/health":
                 return self._json(200, {"ok": True, "service": "web", "version": VERSION,
                                         "uptime_seconds": round(time.time() - gw.started_at, 1)}, head)
+            if path in ("/__local/admin", "/__local/admin.json"):
+                # Local status page: loopback clients only (the hosted edge never forwards /__local paths).
+                if self.client_address[0] not in ("127.0.0.1", "::1"):
+                    return self._json(403, {"error": "the admin page is only served to this computer"}, head)
+                if path == "/__local/admin":
+                    return self._send(200, (PROJECT / "services" / "static" / "admin.html").read_bytes(),
+                                      "text/html; charset=utf-8", head=head)
+                try:
+                    status, _, raw = common.http_raw("GET", gw.master + "/master/regions",
+                                                     headers=dict(gw.upstream_headers or {}))
+                    body = json.loads(raw)
+                except (OSError, ValueError):
+                    status, body = None, None
+                if status != 200 or not isinstance(body, dict):
+                    return self._json(502, {"error": f"master answered {status}"}, head)
+                return self._json(200, {"regions": body.get("regions", []), "animals": gw.animal_names()}, head)
             if path == "/__local/rewrites":
                 overlay, source = gw.overlay()
                 return self._json(200, {"rewrites": gw.rewrites, "client_root": str(gw.root),
