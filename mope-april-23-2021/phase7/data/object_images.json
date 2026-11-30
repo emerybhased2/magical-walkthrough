@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-30T03:39:03Z",
+ "generated_at": "2026-11-30T04:01:48Z",
  "client": "2025-12-10",
  "pictures": {
   "/assets/s/0/gameobj/18/0/0.png": {
@@ -38,10 +38,10 @@
   "/assets/s/1/gameobj/138/138.png": {
    "status": 200,
    "object_types": [
-    "7"
+    "1"
    ],
    "biomes": [
-    "ocean"
+    "desert"
    ]
   },
   "/assets/s/1/gameobj/18/0/0.png": {
@@ -77,46 +77,46 @@
   "/assets/s/1/gameobj/70/0/0.png": {
    "status": 200,
    "object_types": [
-    "1"
+    "4"
    ],
    "biomes": [
-    "desert"
+    "ocean"
    ]
   },
   "/assets/s/1/gameobj/70/0/1.png": {
    "status": 200,
    "object_types": [
-    "1"
+    "4"
    ],
    "biomes": [
-    "desert"
+    "ocean"
    ]
   },
   "/assets/s/1/gameobj/70/0/2.png": {
    "status": 200,
    "object_types": [
-    "1"
+    "4"
    ],
    "biomes": [
-    "desert"
+    "ocean"
    ]
   },
   "/assets/s/1/gameobj/70/0/3.png": {
    "status": 200,
    "object_types": [
-    "1"
+    "4"
    ],
    "biomes": [
-    "desert"
+    "ocean"
    ]
   },
   "/assets/s/1/gameobj/70/0/4.png": {
    "status": 200,
    "object_types": [
-    "1"
+    "4"
    ],
    "biomes": [
-    "desert"
+    "ocean"
    ]
   },
   "/assets/s/1/gameobj/75/0/chilli_e.png": {
@@ -127,12 +127,15 @@
   },
   "/assets/s/1/img/arcticNut_e.png": {
    "status": 200,
-   "object_types": [
-    "4"
-   ],
-   "biomes": [
-    "desert"
-   ]
+   "object_types": [],
+   "biomes": [],
+   "loaded_by_game": true
+  },
+  "/assets/s/1/img/arcticano/0.png": {
+   "status": 200,
+   "object_types": [],
+   "biomes": [],
+   "loaded_by_game": true
   },
   "/assets/s/1/img/banana_e.png": {
    "status": 200,
@@ -142,12 +145,9 @@
   },
   "/assets/s/1/img/beehive.png": {
    "status": 200,
-   "object_types": [
-    "3"
-   ],
-   "biomes": [
-    "desert"
-   ]
+   "object_types": [],
+   "biomes": [],
+   "loaded_by_game": true
   },
   "/assets/s/1/img/carrot_e.png": {
    "status": 200,
@@ -158,20 +158,17 @@
   "/assets/s/1/img/clam_e.png": {
    "status": 200,
    "object_types": [
-    "5"
+    "3"
    ],
    "biomes": [
-    "land"
+    "arctic"
    ]
   },
   "/assets/s/1/img/cloudberry_e.png": {
    "status": 200,
-   "object_types": [
-    "6"
-   ],
-   "biomes": [
-    "volcano"
-   ]
+   "object_types": [],
+   "biomes": [],
+   "loaded_by_game": true
   },
   "/assets/s/1/img/coconut_e.png": {
    "status": 200,
@@ -185,7 +182,7 @@
   "/assets/s/1/img/conch_e.png": {
    "status": 200,
    "object_types": [
-    "4"
+    "5"
    ],
    "biomes": [
     "arctic"
@@ -229,12 +226,9 @@
   },
   "/assets/s/1/img/egg_e.png": {
    "status": 200,
-   "object_types": [
-    "5"
-   ],
-   "biomes": [
-    "ocean"
-   ]
+   "object_types": [],
+   "biomes": [],
+   "loaded_by_game": true
   },
   "/assets/s/1/img/goldenegg_e.png": {
    "status": 200,
@@ -253,30 +247,21 @@
   },
   "/assets/s/1/img/healingStone_arctic.png": {
    "status": 200,
-   "object_types": [
-    "9"
-   ],
-   "biomes": [
-    "land"
-   ]
+   "object_types": [],
+   "biomes": [],
+   "loaded_by_game": true
   },
   "/assets/s/1/img/healingStone_ocean.png": {
    "status": 200,
-   "object_types": [
-    "9"
-   ],
-   "biomes": [
-    "land"
-   ]
+   "object_types": [],
+   "biomes": [],
+   "loaded_by_game": true
   },
   "/assets/s/1/img/honeycomb_e.png": {
    "status": 200,
-   "object_types": [
-    "3"
-   ],
-   "biomes": [
-    "desert"
-   ]
+   "object_types": [],
+   "biomes": [],
+   "loaded_by_game": true
   },
   "/assets/s/1/img/kelp_e.png": {
    "status": 200,
@@ -284,7 +269,7 @@
     "4"
    ],
    "biomes": [
-    "volcano"
+    "arctic"
    ]
   },
   "/assets/s/1/img/lillypad_e.png": {
@@ -308,20 +293,17 @@
   "/assets/s/1/img/seaweed_e.png": {
    "status": 200,
    "object_types": [
-    "5"
+    "4"
    ],
    "biomes": [
-    "land"
+    "desert"
    ]
   },
   "/assets/s/1/img/snowball.png": {
    "status": 200,
-   "object_types": [
-    "19"
-   ],
-   "biomes": [
-    "land"
-   ]
+   "object_types": [],
+   "biomes": [],
+   "loaded_by_game": true
   },
   "/assets/s/1/img/starfish_e.png": {
    "status": 200,
@@ -340,6 +322,12 @@
    "biomes": [
     "land"
    ]
+  },
+  "/assets/s/1/img/watermelonSlice_e.png": {
+   "status": 200,
+   "object_types": [],
+   "biomes": [],
+   "loaded_by_game": true
   },
   "/assets/s/1/img/web/0/spiderWeb.png": {
    "status": 200,
@@ -420,6 +408,17 @@
    "subtype": 0,
    "category": "terrain",
    "pictures": {
+    "/assets/s/1/gameobj/138/138.png": 200,
+    "/assets/s/1/img/kelp_e.png": 200,
+    "/assets/s/1/img/seaweed_e.png": 200,
+    "/assets/s/1/img/conch_e.png": 200,
+    "/assets/s/1/img/pear_e.png": 200,
+    "/assets/s/1/gameobj/101/default/canopy0.png": 200,
+    "/assets/s/1/gameobj/101/default/trunk.png": 200,
+    "/assets/s/1/img/beehive.png": 200,
+    "/assets/s/1/img/honeycomb_e.png": 200,
+    "/assets/s/1/gameobj/18/0/4.png": 200,
+    "/assets/s/1/gameobj/18/0/0.png": 200,
     "/assets/s/1/gameobj/70/0/3.png": 200,
     "/assets/s/1/gameobj/70/0/2.png": 200,
     "/assets/s/1/gameobj/70/0/4.png": 200,
@@ -432,6 +431,11 @@
    "subtype": 0,
    "category": "food",
    "pictures": {
+    "/assets/s/1/img/clam_e.png": 200,
+    "/assets/s/1/gameobj/18/0/1.png": 200,
+    "/assets/s/1/gameobj/75/0/chilli_e.png": 200,
+    "/assets/s/1/gameobj/18/0/2.png": 200,
+    "/assets/s/1/gameobj/18/0/3.png": 200,
     "/assets/s/1/img/honeycomb_e.png": 200,
     "/assets/s/1/img/beehive.png": 200,
     "/assets/s/1/img/banana_e.png": 200,
@@ -444,8 +448,17 @@
    "subtype": 0,
    "category": "terrain",
    "pictures": {
-    "/assets/s/1/img/conch_e.png": 200,
     "/assets/s/1/img/kelp_e.png": 200,
+    "/assets/s/1/img/seaweed_e.png": 200,
+    "/assets/s/1/gameobj/70/0/3.png": 200,
+    "/assets/s/1/gameobj/70/0/4.png": 200,
+    "/assets/s/1/gameobj/70/0/0.png": 200,
+    "/assets/s/1/gameobj/70/0/1.png": 200,
+    "/assets/s/1/gameobj/70/0/2.png": 200,
+    "/assets/s/1/img/banana_e.png": 200,
+    "/assets/s/1/gameobj/101/banana/trunk.png": 200,
+    "/assets/s/1/gameobj/101/banana/canopy.png": 200,
+    "/assets/s/1/img/conch_e.png": 200,
     "/assets/s/1/img/egg_e.png": 200,
     "/assets/s/1/img/web/0/spiderWeb.png": 200,
     "/assets/s/1/img/arcticNut_e.png": 200,
@@ -458,10 +471,11 @@
    "subtype": 0,
    "category": "terrain",
    "pictures": {
+    "/assets/s/1/img/conch_e.png": 200,
+    "/assets/s/1/img/starfish_e.png": 200,
     "/assets/s/1/img/clam_e.png": 200,
     "/assets/s/1/img/seaweed_e.png": 200,
     "/assets/s/1/img/egg_e.png": 200,
-    "/assets/s/1/img/starfish_e.png": 200,
     "/assets/s/1/img/snowball.png": 200
    }
   },
@@ -470,7 +484,10 @@
    "subtype": 0,
    "category": "food",
    "pictures": {
-    "/assets/s/1/img/cloudberry_e.png": 200
+    "/assets/s/1/img/arcticNut_e.png": 200,
+    "/assets/s/1/img/healingStone_arctic.png": 200,
+    "/assets/s/1/img/cloudberry_e.png": 200,
+    "/assets/s/1/img/snowball.png": 200
    }
   },
   "7": {
@@ -488,6 +505,7 @@
    "subtype": 0,
    "category": "food",
    "pictures": {
+    "/assets/s/1/gameobj/138/138.png": 200,
     "/assets/s/1/img/seaweed_e.png": 200,
     "/assets/s/1/img/kelp_e.png": 200,
     "/assets/s/1/img/conch_e.png": 200
@@ -498,6 +516,7 @@
    "subtype": 0,
    "category": "terrain",
    "pictures": {
+    "/assets/s/1/img/conch_e.png": 200,
     "/assets/s/1/img/healingStone_ocean.png": 200,
     "/assets/s/1/img/healingStone_arctic.png": 200
    }
@@ -506,7 +525,9 @@
    "object_type": 10,
    "subtype": 0,
    "category": "terrain",
-   "pictures": {}
+   "pictures": {
+    "/assets/s/1/img/healingStone_ocean.png": 200
+   }
   },
   "11": {
    "object_type": 11,
@@ -662,7 +683,13 @@
    "object_type": 18,
    "subtype": 0,
    "category": "object",
-   "pictures": {}
+   "pictures": {
+    "/assets/s/1/gameobj/18/0/2.png": 200,
+    "/assets/s/1/gameobj/18/0/3.png": 200,
+    "/assets/s/1/gameobj/18/0/4.png": 200,
+    "/assets/s/1/gameobj/18/0/0.png": 200,
+    "/assets/s/1/gameobj/18/0/1.png": 200
+   }
   },
   "19": {
    "object_type": 19,
@@ -730,7 +757,9 @@
    "object_type": 29,
    "subtype": 0,
    "category": "food",
-   "pictures": {}
+   "pictures": {
+    "/assets/s/1/img/banana_e.png": 200
+   }
   },
   "30": {
    "object_type": 30,
@@ -804,7 +833,9 @@
    "object_type": 42,
    "subtype": 0,
    "category": "terrain",
-   "pictures": {}
+   "pictures": {
+    "/assets/s/1/img/arcticano/0.png": 200
+   }
   },
   "44": {
    "object_type": 44,
@@ -1523,7 +1554,7 @@
  },
  "summary": {
   "object_types": 175,
-  "pictures": 55,
-  "missing": 2
+  "pictures": 57,
+  "missing": 0
  }
 }

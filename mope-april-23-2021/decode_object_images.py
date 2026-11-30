@@ -125,7 +125,9 @@ def main(argv=None) -> int:
     for row in per_type.values():
         for path in row["pictures"]:
             row["pictures"][path] = paths.get(path, {}).get("status", row["pictures"][path])
-    missing = sorted(p for p, e in paths.items() if e["status"] != 200)
+    # only pictures some object asked for count (page pictures loaded before the run, such as the menu's
+    # how-to-play image, are listed but are not object pictures)
+    missing = sorted(p for p, e in paths.items() if e["status"] != 200 and e.get("object_types"))
     DATA.parent.mkdir(parents=True, exist_ok=True)
     DATA.write_text(json.dumps({"generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                                 "client": "2025-12-10", "pictures": dict(sorted(paths.items())),
