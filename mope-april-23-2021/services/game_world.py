@@ -37,6 +37,17 @@ from services import common, game_protocol as gp
 BIOMES = {"land": 0, "ocean": 1, "arctic": 2, "volcano": 3, "desert": 4}
 BIOME_TERRAIN = {"land": 1, "ocean": 12, "arctic": 16, "desert": 79}   # rectangle object types (draw code L7833-8007)
 OT_LAKE, OT_HILL, OT_MUD, OT_HOLE, OT_BUSH = 4, 15, 7, 8, 27
+OT_ICE, OT_BEACH, OT_RIVER, OT_LAVA, OT_VOLCANO, OT_OASIS, OT_TREE = 17, 33, 40, 44, 47, 100, 101
+# desert objects of the archived client: sand patches 11 (L8019), anthill 98 (L7431), dune 99 (class
+# _0x3865d9, L20387), cave 140 (class _0x2dcb47, L25881; header 17 shows the one you are in)
+OT_SAND, OT_ANTHILL, OT_DUNE, OT_CAVE = 11, 98, 99, 140
+# map file kinds -> the client object types that draw them (draw code L7221-8007, classes 40/100/101)
+KIND_OTYPE = {"lake": OT_LAKE, "hill": OT_HILL, "mud": OT_MUD, "hole": OT_HOLE, "bush": OT_BUSH, "ice": OT_ICE,
+              "beach": OT_BEACH, "river": OT_RIVER, "lava": OT_LAVA, "volcano": OT_VOLCANO, "oasis": OT_OASIS,
+              "tree": OT_TREE, "sand": OT_SAND, "anthill": OT_ANTHILL, "dune": OT_DUNE, "cave": OT_CAVE}
+# river current 40: specType picks the flow (L24016: 1 -> speedX -1, 3 -> speedY -1, 2/3 vertical)
+RIVER_FLOW = {"right": (0, (1, 0)), "left": (1, (-1, 0)), "down": (2, (0, 1)), "up": (3, (0, -1))}
+DEATH_BURNING = 13
 
 # Death reasons the client has texts for (S->C 14, L4053)
 DEATH_EATEN, DEATH_TAILBITE, DEATH_THIRST, DEATH_HEALTH = 1, 2, 4, 0
@@ -158,11 +169,12 @@ class World:
         game = config.get("gameplay", {})
         self.config = config
         self.clock = clock
-        self.width = int(game.get("world_width", 3000))
-        self.height = int(game.get("world_height", 3000))
+        self.map = self._load_map(config, game.get("map"))
+        self.width = int(self.map["width"] if self.map else game.get("world_width", 3000))
+        self.height = int(self.map["height"] if self.map else game.get("world_height", 3000))
         self.zoom = float(game.get("zoom", 1.4))
         self.food_type = int(game.get("food_object_type", 3))
-        self.food_count = int(game.get("food_count", 220))
+        self.food_count = int((self.map or {}).get("food", {}).get("total") or game.get("food_count", 220))
         self.food_rad = float(game.get("food_radius", 9))
         self.food_xp = int(game.get("food_xp", 5))
         self.biome_food = {k: [int(t) for t in v] for k, v in (game.get("biome_food") or {}).items()}
@@ -178,7 +190,8 @@ class World:
         abilities = game.get("abilities") or {}
         self.abilities = {**DEFAULT_ABILITIES, **abilities,
                           "effects": {**DEFAULT_ABILITIES["effects"], **(abilities.get("effects") or {})}}
-        self.regions = [dict(r) for r in game.get("biomes", [])]
+        self.regions = [dict(r) for r in (self.map["biomes"] if self.map else game.get("biomes", []))]
+        self.areas = [dict(a) for a in (self.map.get("areas", []) if self.map else game.get("areas", []))]
         # teams: 0 = free for all; n > 1 = players are dealt into n teams that cannot bite or eat each other.
         # The client only colours teams in its Team game mode (mode 3, not reconstructed); teamID still
         # goes out on every animal (property 108).
@@ -225,24 +238,50 @@ class World:
             return []
         return [int(t["type"]) for t in data.get("types", []) if all(f.get("file") for f in t.get("frames", []))]
 
+    @staticmethod
+    def _load_map(config: dict, spec) -> dict | None:
+        """gameplay.map: a map file written by make_map.rb (path relative to the project), or the map itself."""
+        if not spec:
+            return None
+        if isinstance(spec, dict):
+            return spec
+        from pathlib import Path
+        path = Path(spec)
+        if not path.is_absolute():
+            path = common.project_path(config, spec) if "_root" in config else Path(__file__).resolve().parents[1] / spec
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"gameplay.map {spec!r} could not be read: {exc}") from exc
+
     # -- geography ----------------------------------------------------------------------
     def biome_at(self, x: float, y: float) -> str:
         name = "land"
         for region in self.regions:
             if region["x"] <= x < region["x"] + region["w"] and region["y"] <= y < region["y"] + region["h"]:
                 name = region["biome"]
+        for area in self.areas:
+            if (x - area["x"]) ** 2 + (y - area["y"]) ** 2 <= area["r"] ** 2:
+                name = area["biome"]
         return name
+
+    def _add_terrain(self, ent: Entity) -> Entity:
+        self.entities[ent.id] = ent
+        self.terrain.append(ent)
+        return ent
 
     def _build_terrain(self) -> None:
         for region in self.regions:
             otype = BIOME_TERRAIN.get(region["biome"])
             if otype is None:
                 continue
-            ent = Entity(self.new_id(), otype, region["x"] + region["w"] / 2, region["y"] + region["h"] / 2,
-                         max(region["w"], region["h"]) / 2, biome=BIOMES[region["biome"]],
-                         rect=(int(region["w"]), int(region["h"])))
-            self.entities[ent.id] = ent
-            self.terrain.append(ent)
+            self._add_terrain(Entity(self.new_id(), otype, region["x"] + region["w"] / 2,
+                                     region["y"] + region["h"] / 2, max(region["w"], region["h"]) / 2,
+                                     biome=BIOMES[region["biome"]], rect=(int(region["w"]), int(region["h"]))))
+        if self.map:
+            for item in self.map.get("objects", []):
+                self._map_object(item)
+            return
         kinds = [("lakes", OT_LAKE, ("land", "arctic", "desert")), ("hills", OT_HILL, ("land", "desert")),
                  ("mud", OT_MUD, ("land",)), ("holes", OT_HOLE, ("land", "desert", "arctic")),
                  ("bushes", OT_BUSH, ("land",))]
@@ -260,8 +299,42 @@ class World:
                 ent = Entity(self.new_id(), otype, x, y, rad, biome=BIOMES[biome], angle=self.rng.uniform(0, 360))
                 if otype == OT_BUSH:
                     ent.xp_value = int(spec.get("xp", 12))
-                self.entities[ent.id] = ent
-                self.terrain.append(ent)
+                self._add_terrain(ent)
+
+    def _map_object(self, item: dict) -> Entity | None:
+        otype = KIND_OTYPE.get(item.get("kind"))
+        if otype is None:
+            return None
+        if "w" in item:                                   # rectangles: rivers and beaches (x, y = top left)
+            w, h = int(item["w"]), int(item["h"])
+            cx, cy = item["x"] + w / 2, item["y"] + h / 2
+            ent = Entity(self.new_id(), otype, cx, cy, max(w, h) / 2, biome=BIOMES[self.biome_at(cx, cy)],
+                         rect=(w, h))
+            if otype == OT_RIVER:
+                code, vector = RIVER_FLOW.get(item.get("flow", "down"), RIVER_FLOW["down"])
+                ent.fields.update({"this.rectW": w, "this.rectH": h, "this.specType": code,
+                                   "this.clientBatchDrawID": OT_RIVER, "this.riverSize": 1000,
+                                   "_flow": vector})
+                ent.biome = BIOMES["land"]
+            return self._add_terrain(ent)
+        x, y, r = float(item["x"]), float(item["y"]), float(item.get("r", 80))
+        ent = Entity(self.new_id(), otype, x, y, r, biome=BIOMES[self.biome_at(x, y)],
+                     angle=self.rng.uniform(0, 360))
+        if otype == OT_BUSH:
+            ent.xp_value = int(item.get("xp", (self.terrain_config.get("bushes") or {}).get("xp", 12)))
+        elif otype == OT_ANTHILL:
+            ent.xp_value = int(item.get("xp", self.survival.get("anthill_xp", 20)))
+        elif otype == OT_TREE:                            # fruit tree (class 101): food type, canopy, event
+            ent.fields.update({"this.foodType": int(item.get("food", 29)), "this.canopy": 1})
+        elif otype == OT_OASIS:
+            ent.fields.update({"this.isOasisWater": 1, "this.oasisRad10": int(r * 10)})
+        return self._add_terrain(ent)
+
+    def terrain_rect_at(self, x: float, y: float, otype: int) -> Entity | None:
+        for ent in self.terrain:
+            if ent.otype == otype and ent.rect and abs(ent.x - x) <= ent.rect[0] / 2 and abs(ent.y - y) <= ent.rect[1] / 2:
+                return ent
+        return None
 
     def terrain_at(self, x: float, y: float, otype: int, margin: float = 0.0) -> Entity | None:
         for ent in self.terrain:
@@ -271,16 +344,18 @@ class World:
 
     MINIMAP_HEIGHT = 250     # the client's minimap canvas height in pixels (_0x50d1b4, L28849); scale fields are 1
 
+    MINIMAP_CIRCLES = (OT_LAKE, OT_HILL, OT_MUD, OT_LAVA, OT_VOLCANO, OT_ICE, OT_OASIS, OT_DUNE, OT_SAND)
+
     def minimap_groups(self) -> list:
-        """S->C 107 shape groups in minimap pixels: biome rectangles (by centre, L26972), then lakes,
-        hills and mud as circles."""
+        """S->C 107 shape groups in minimap pixels: biome rectangles and rivers (by centre, L26972; the client
+        skips beach rectangles), then lakes, hills, mud, lava, volcanoes, ice and oases as circles."""
         k = self.MINIMAP_HEIGHT / self.height
         rects, circles = [], []
         for ent in self.terrain:
-            if ent.rect:
+            if ent.rect and ent.otype != OT_BEACH:
                 rects.append({"type": ent.otype, "biome": ent.biome,
                               "rect": (ent.x * k, ent.y * k, ent.rect[0] * k, ent.rect[1] * k)})
-            elif ent.otype in (OT_LAKE, OT_HILL, OT_MUD):
+            elif not ent.rect and ent.otype in self.MINIMAP_CIRCLES:
                 circles.append({"type": ent.otype, "biome": ent.biome, "x": ent.x * k, "y": ent.y * k,
                                 "r": max(1.0, ent.rad * k)})
         return [group for group in (rects, circles) if group]
@@ -351,9 +426,10 @@ class World:
         tier = 0
         while tier + 1 < len(self.evolution) and start_xp >= int(self.evolution[tier + 1]["xp"]):
             tier += 1
-        for _ in range(40):
+        for _ in range(60):
             x, y = self.random_point(200)
-            if self.biome_at(x, y) == "land":
+            if self.biome_at(x, y) == "land" and self.terrain_at(x, y, OT_LAVA, 60) is None and \
+                    self.terrain_rect_at(x, y, OT_RIVER) is None:
                 break
         animal = self.tier_animal(tier, "land")
         entry = self.evolution[tier]
@@ -402,7 +478,8 @@ class World:
         player.target = (min(max(x, 0), self.width), min(max(y, 0), self.height))
 
     def edible_object_types(self) -> list[int]:
-        types = {self.food_type, OT_BUSH} | {t for v in self.biome_food.values() for t in v}
+        types = {self.food_type, OT_BUSH} | {t for v in self.biome_food.values() for t in v} | \
+            {int(t.fields.get("this.foodType", 29)) for t in self.terrain if t.otype == OT_TREE}
         return sorted(types)
 
     def danger_lists(self, player: Player) -> tuple[list[int], list[int]]:
@@ -500,6 +577,27 @@ class World:
         for player in list(self.players.values()):
             if player.conn_key in self.players:
                 self._upgrade(player, now)
+        self._fruit_trees(now)
+
+    def _fruit_trees(self, now: float) -> None:
+        """Fruit trees (101) drop their fruit (the tree's foodType) around them, a few at a time."""
+        every = float(self.survival.get("fruit_every_s", 6.0))
+        cap = int(self.survival.get("fruit_per_tree", 3))
+        for tree in self.terrain:
+            if tree.otype != OT_TREE or now < tree.fields.get("_next_fruit", 0):
+                continue
+            tree.fields["_next_fruit"] = now + every
+            fruit = [e for e in self.entities.values() if e.fields.get("_tree") == tree.id]
+            if len(fruit) >= cap:
+                continue
+            angle = self.rng.uniform(0, 2 * math.pi)
+            dist = tree.rad + self.rng.uniform(10, 45)
+            otype = int(tree.fields.get("this.foodType", 29))
+            food = Entity(self.new_id(), otype, tree.x + math.cos(angle) * dist, tree.y + math.sin(angle) * dist,
+                          12, angle=self.rng.uniform(0, 360), biome=tree.biome,
+                          xp_value=self.food_xp_by_type.get(otype, int(self.survival.get("fruit_xp", 15))))
+            food.fields["_tree"] = tree.id
+            self.entities[food.id] = food
 
     def _speed(self, player: Player, now: float) -> float:
         speed = player.speed
@@ -513,6 +611,10 @@ class World:
             speed *= float(self.abilities["w_speed"])
         if "eff_isInMud" in player.entity.flags:
             speed *= float(self.survival["mud_speed"])
+        if "iceSliding" in player.entity.flags:
+            speed *= float(self.survival.get("ice_speed", 1.3))
+        if "eff_dirty" in player.entity.flags:               # sinking sand
+            speed *= float(self.survival.get("sand_speed", 0.8))
         if player.biome != self.animal_home(player.animal_type) and \
                 not (player.biome in ("land", "desert", "arctic") and self.animal_home(player.animal_type) != "ocean"):
             speed *= float(self.survival["wrong_biome_speed"])
@@ -528,6 +630,12 @@ class World:
             ent.y = min(max(ent.y + dy / distance * step, ent.rad), self.height - ent.rad)
             if step > 0:
                 ent.angle = gp.facing_degrees(dx, dy)
+        river = self.terrain_rect_at(ent.x, ent.y, OT_RIVER)
+        if river is not None:                       # the current carries the animal along
+            push = float(self.survival.get("river_push", 130)) * dt
+            fx, fy = river.fields.get("_flow", (0, 1))
+            ent.x = min(max(ent.x + fx * push, ent.rad), self.width - ent.rad)
+            ent.y = min(max(ent.y + fy * push, ent.rad), self.height - ent.rad)
 
     def _environment(self, player: Player, dt: float, now: float) -> None:
         s = self.survival
@@ -535,16 +643,26 @@ class World:
         player.biome = self.biome_at(ent.x, ent.y)
         ent.biome = BIOMES[player.biome]
         home = self.animal_home(player.animal_type)
-        in_lake = self.terrain_at(ent.x, ent.y, OT_LAKE) is not None
+        in_lake = self.terrain_at(ent.x, ent.y, OT_LAKE) is not None or \
+            self.terrain_at(ent.x, ent.y, OT_OASIS) is not None or self.terrain_rect_at(ent.x, ent.y, OT_RIVER) is not None
         in_ocean = player.biome == "ocean"
+        in_lava = self.terrain_at(ent.x, ent.y, OT_LAVA, margin=-ent.rad * 0.3) is not None
+        on_ice = self.terrain_at(ent.x, ent.y, OT_ICE) is not None
         in_mud = self.terrain_at(ent.x, ent.y, OT_MUD) is not None
-        hole = self.terrain_at(ent.x, ent.y, OT_HOLE, margin=-ent.rad * 0.3)
-        player.hole_id = hole.id if hole is not None and player.tier <= int(s["hide_max_tier"]) else 0
+        hole = None                     # hiding holes shelter small tiers, desert caves somewhat bigger ones
+        for otype, max_tier in ((OT_HOLE, int(s["hide_max_tier"])), (OT_CAVE, int(s.get("cave_max_tier", 6)))):
+            spot = self.terrain_at(ent.x, ent.y, otype, margin=-ent.rad * 0.3)
+            if spot is not None and player.tier <= max_tier:
+                hole = spot
+                break
+        player.hole_id = hole.id if hole is not None else 0
+        on_sand = self.terrain_at(ent.x, ent.y, OT_SAND) is not None
         flags = ent.flags
         for name, on in (("inWater", in_lake or in_ocean), ("eff_isInMud", in_mud),
-                         ("inHidingHole", hole is not None and player.tier <= int(s["hide_max_tier"])),
+                         ("inHidingHole", hole is not None), ("eff_dirty", on_sand),
                          ("usingAbility", now < player.w_active_until),
-                         ("underWater", now < player.s_active_until and in_ocean)):
+                         ("underWater", now < player.s_active_until and in_ocean),
+                         ("inLava", in_lava), ("eff_onFire", in_lava), ("iceSliding", on_ice)):
             (flags.add if on else flags.discard)(name)
         # water
         drain = float(s["water_drain_per_s"])
@@ -560,9 +678,13 @@ class World:
             player.boosting = False
         (flags.add if player.water <= 25 else flags.discard)("lowWat")
         # health
+        if in_lava:
+            self.damage(player, float(s.get("lava_damage_per_s", 25)) * dt, None, DEATH_BURNING)
+            if player.conn_key not in self.players:
+                return
         if player.water <= 0:
             self.damage(player, float(s["thirst_damage_per_s"]) * dt, None, DEATH_THIRST)
-        elif player.hp < 100:
+        elif player.hp < 100 and not in_lava:
             player.hp = min(100.0, player.hp + float(s["hp_regen_per_s"]) * dt)
         ent.hp = int(round(player.hp))
         ent.hurt = now < player.hurt_until
@@ -587,13 +709,14 @@ class World:
                 self.remove(food.id, killer=ent.id)
                 player.xp += food.xp_value or self.food_xp
                 player.eaten += 1
-                if food.otype in edible and not food.fields.get("meat"):
+                if not food.fields.get("meat") and not food.fields.get("_tree"):
                     self.spawn_food()
         now = self.clock()
-        bush = self.terrain_at(ent.x, ent.y, OT_BUSH, margin=ent.rad * 0.5)
-        if bush is not None and now >= bush.fields.get("_ready_at", 0):
-            bush.fields["_ready_at"] = now + 4.0
-            player.xp += bush.xp_value
+        for source_type in (OT_BUSH, OT_ANTHILL):
+            source = self.terrain_at(ent.x, ent.y, source_type, margin=ent.rad * 0.5)
+            if source is not None and now >= source.fields.get("_ready_at", 0):
+                source.fields["_ready_at"] = now + (4.0 if source_type == OT_BUSH else 6.0)
+                player.xp += source.xp_value
         player.max_xp = max(player.max_xp, player.xp)
 
     def _predation(self, player: Player, now: float) -> None:
@@ -637,7 +760,7 @@ class World:
         if killer is not None:
             killed_by = killer.entity.nick or "mope.io"
         else:
-            killed_by = {DEATH_THIRST: "Thirst"}.get(reason, "Health")
+            killed_by = {DEATH_THIRST: "Thirst", DEATH_BURNING: "Lava"}.get(reason, "Health")
         self.dead[player.conn_key] = {"respawn_xp": respawn_xp, "reason": reason}
         self.views[player.conn_key] = View(width=self.views[player.conn_key].width,
                                            height=self.views[player.conn_key].height) \

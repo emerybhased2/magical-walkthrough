@@ -299,8 +299,12 @@ def animal_layout(animal_type: int) -> list:
 
 
 def write_fields(w: PacketWriter, layout: list, values: dict) -> None:
-    """Write one layout: [op, client property, default] per field (op 'Pad' = default zero bytes)."""
-    for op, name, default in layout:
+    """Write one layout: [op, client property, default(, condition)] per field (op 'Pad' = default zero bytes).
+    A field with a condition is only present when that earlier field is non-zero (e.g. the oasis radius)."""
+    for field in layout:
+        op, name, default = field[:3]
+        if len(field) > 3 and not values.get(field[3], next((f[2] for f in layout if f[1] == field[3]), 0)):
+            continue
         value = values.get(name, default)
         if op == "UInt8":
             w.u8(int(value) & 0xFF)
@@ -322,7 +326,10 @@ def write_fields(w: PacketWriter, layout: list, values: dict) -> None:
 
 def read_fields(r: PacketReader, layout: list) -> dict:
     out = {}
-    for op, name, default in layout:
+    for field in layout:
+        op, name, default = field[:3]
+        if len(field) > 3 and not out.get(field[3]):
+            continue
         if op == "UInt8":
             out[name] = r.u8()
         elif op == "UInt16":

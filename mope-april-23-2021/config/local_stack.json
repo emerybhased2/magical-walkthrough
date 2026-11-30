@@ -485,7 +485,10 @@
       "48": 6,
       "60": 5,
       "49": 6,
-      "50": 10
+      "50": 10,
+      "29": 15,
+      "30": 15,
+      "32": 15
     },
     "survival": {
       "_comment": "rates per second; tier gaps decide who eats (whole) and who bites whom",
@@ -502,7 +505,13 @@
       "boost_speed": 1.55,
       "mud_speed": 0.6,
       "hide_max_tier": 3,
-      "meat_xp_fraction": 0.5
+      "meat_xp_fraction": 0.5,
+      "river_push": 130,
+      "lava_damage_per_s": 25,
+      "ice_speed": 1.3,
+      "fruit_every_s": 6,
+      "fruit_per_tree": 3,
+      "fruit_xp": 15
     },
     "abilities": {
       "_comment": "W ability type per animal (header field 10; names in the client's ability table); effects: dash, strike (damage in reach), stun, hide, dive. Ocean animals get S = 101 Dive.",
@@ -550,6 +559,12 @@
         "38": 38,
         "32": 13
       }
+    },
+    "map": "config/maps/balanced.json",
+    "_map_comment": "gameplay.map: an original map written by make_map.rb (ruby make_map.rb --help). It sets the world size, biomes and terrain; without it, world_width / world_height / biomes / terrain below are used.",
+    "upgrade_menu": {
+      "enabled": true,
+      "timeout_s": 10
     }
   }
 }

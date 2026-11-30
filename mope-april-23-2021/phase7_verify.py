@@ -12,6 +12,8 @@ game socket, so the client's own reader code is the judge.
   R2  every animal class (all 114 registered animal types) parses the same way
   R3  one of every object type and every animal of the table are drawn together for 2 s with no
       page errors (screenshots working/phase7/objects.png, animals.png)
+  R4  every object of the configured map (gameplay.map) and one of each food, with the field values the
+      world really sends (conditional fields such as the oasis radius switch on), parses exactly
   (survival, abilities, biomes and social checks: see the S/A/B/C checks below)
 
   --measure  for each layout, also find by experiment how many zero bytes the class consumes
@@ -263,6 +265,24 @@ def reader_checks(config: dict, checks: Checks, do_measure: bool) -> None:
         failures = conformance(game, animals, next_id)
         checks.record("R2", f"every animal class parses its appear layout ({len(animals)} classes)", not failures,
                       "all exact" if not failures else f"{len(failures)} failed: {failures[:6]}")
+        # R4: the configured map's own objects, with the field values the world really sends
+        import copy as _copy
+        from services.game_world import World
+        world = World(config)
+        here = game.me()
+        samples, seen_food = [], set()
+        for ent in list(world.terrain) + list(world.entities.values()):
+            if ent in world.terrain or ent.otype not in seen_food:
+                seen_food.add(ent.otype)
+                obj = _copy.copy(ent)
+                obj.fields = dict(ent.fields)
+                obj.id, obj.x, obj.y = next_id(), here["x"] + 40, here["y"] + 40
+                samples.append((f"map object {ent.otype}" + (f":{ent.subtype}" if ent.subtype else ""), obj))
+        map_failures = conformance(game, samples, next_id)
+        checks.record("R4", f"the map's own objects, with their real field values, parse exactly ({len(samples)} objects)",
+                      not map_failures, "all exact" if not map_failures
+                      else f"{len(map_failures)} failed: {map_failures[:6]}")
+        failures += map_failures
         for line in object_failures + failures:
             print("   ", line)
         if do_measure:

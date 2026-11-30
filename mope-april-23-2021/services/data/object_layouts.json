@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-30T01:04:00Z",
+ "generated_at": "2026-11-30T02:23:07Z",
  "source": "phase5/data/gameplay_evidence.json",
  "objects": {
   "1": {
@@ -1028,6 +1028,12 @@
      "UInt8",
      "this.isOasisWater",
      0
+    ],
+    [
+     "UInt16",
+     "this.oasisRad10",
+     0,
+     "this.isOasisWater"
     ]
    ],
    "subtypes": {}

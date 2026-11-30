@@ -19,6 +19,8 @@ world object, while every effect is judged by what the archived client receives 
   G8  cursor: the animal faces the cursor within 1.5 deg and holds still with the cursor on its body
       (the server replays the client's 0.175 s camera easing and steers from the drawn animal)
   G9  upgrade menu: S->C 24 opens the client's "Choose an upgrade" screen; key 2 picks the second animal
+  G10 map tour: the configured map (gameplay.map, make_map.rb) in the real client, one stop per terrain
+      kind (lake, hill, mud, hole, bush, tree, ice, oasis, lava, volcano, river, beach); map_<kind>.png
 """
 
 from __future__ import annotations
@@ -50,6 +52,7 @@ def free_port() -> int:
 def test_config(config: dict) -> dict:
     cfg = copy.deepcopy(config)
     g = cfg["gameplay"]
+    g.pop("map", None)                     # the scenes use this small hand-made world; G10 tours the real map
     g.update(world_width=2400, world_height=1800, food_count=260, tick_seconds=0.1)
     g["biomes"] = [{"biome": "land", "x": 450, "y": 450, "w": 1500, "h": 950},
                    {"biome": "ocean", "x": 0, "y": 0, "w": 450, "h": 1800},
@@ -60,7 +63,7 @@ def test_config(config: dict) -> dict:
     for tier in g["evolution"][1:]:
         tier["xp"] = max(5, int(tier["xp"]) // 8)
     g["pumpkins"] = {"count": 0}
-    g["upgrade_menu"] = {"enabled": True, "timeout_s": 2}      # short, so a menu left open closes by itself
+    g["upgrade_menu"] = None       # off for the scenes (Enter would pick a choice instead of chatting); G9 turns it on
     return cfg
 
 
@@ -224,11 +227,7 @@ def run(config: dict, checks) -> None:
             game.pump(0.5)
             start_type = game.view.animal_type
             deadline = time.time() + 40
-            answered = 0
             while time.time() < deadline and len(game.view.animal_messages) < 2:
-                if len(game.view.menus) > answered:          # upgrade menu (S->C 24): take the first choice
-                    answered = len(game.view.menus)
-                    game.page.keyboard.press("1")
                 mine, food = game.view.me, None
                 if mine:
                     foods = [o for o in game.view.objects.values() if o["otype"] in (3, 35, 48, 49, 50, 36, 38, 60)]
@@ -248,7 +247,16 @@ def run(config: dict, checks) -> None:
 
             # G3 water
             player = me()
-            region.call(lambda: setattr(player, "water", 20.0))
+            def dry_spot():
+                for _ in range(200):
+                    x, y = world.random_point(200)
+                    if world.biome_at(x, y) == "land" and world.terrain_at(x, y, 4, 60) is None and \
+                            world.terrain_at(x, y, 7, 60) is None:
+                        player.entity.x, player.entity.y, player.target = x, y, (x, y)
+                        break
+                player.stunned_until = world.clock() + 1.0
+                player.water = 20.0
+            region.call(dry_spot)
             game.pump(0.6)
             low = game.view.header.get("water")
             low_flag = "lowWat" in (region.call(lambda: set(player.entity.flags)) or set())
@@ -281,8 +289,12 @@ def run(config: dict, checks) -> None:
 
             # G5 social
             bot = Bot(region.port, "Chatty")
-            bot.pump(0.5)
-            bot_player = region.call(lambda: next(p for k, p in world.players.items() if k != key))
+            bot_player = None
+            for _ in range(40):                 # wait until the bot's Play has spawned it
+                bot.pump(0.1)
+                bot_player = region.call(lambda: next((p for k, p in world.players.items() if k != key), None))
+                if bot_player is not None:
+                    break
             mine = me()
             region.call(lambda: (setattr(bot_player.entity, "x", mine.entity.x + 90),
                                  setattr(bot_player.entity, "y", mine.entity.y),
@@ -336,6 +348,12 @@ def run(config: dict, checks) -> None:
                           and "YOU DIED" in logs,
                           f"death {death}, end screen {shown}, killed by {killed_by!r}; screenshot death.png")
 
+            # the predator leaves, so the respawned player is not eaten again during G7-G9
+            region.call(lambda: (setattr(bot_player.entity, "x", world.width - 60),
+                                 setattr(bot_player.entity, "y", world.height - 60),
+                                 setattr(bot_player, "target", (world.width - 60, world.height - 60)),
+                                 setattr(bot_player, "stunned_until", world.clock() + 600)))
+
             # G7 respawn
             game.page.click("#btnContinueEndScreen")
             game.pump(0.5)
@@ -373,6 +391,7 @@ def run(config: dict, checks) -> None:
                           f"facing error max {max(facing) if facing else None:.2f} deg over {len(facing)} samples; "
                           f"drift with the cursor on the animal {drift if drift is None else round(drift, 2)} units")
             # G9 the upgrade menu
+            region.call(lambda: setattr(world, "upgrade_menu", {"enabled": True, "timeout_s": 4}))
             game.pump(3, lambda: region.call(lambda: all(p.pending_choice is None for p in world.players.values())))
             game.pump(0.5)
             menus_before = len(game.view.menus)
@@ -393,6 +412,61 @@ def run(config: dict, checks) -> None:
                           f"choices {[c['animal'] for c in menu['choices']] if menu else None}, menu logged {shown}, "
                           f"picked {picked} (wanted {wanted}); screenshot upgrade_menu.png")
             bot.close()
+            game.close()
+        map_tour(config, checks)
+    finally:
+        region.stop()
+
+
+def map_tour(config: dict, checks) -> None:
+    """G10: the configured map in the real client: one stop per terrain kind, screenshots map_<kind>.png."""
+    from phase3_verify import sync_playwright
+    from services.game_world import KIND_OTYPE
+    if not config["gameplay"].get("map"):
+        checks.record("G10", "map tour", True, "skipped: no gameplay.map configured")
+        return
+    region = LocalRegion(copy.deepcopy(config))
+    world = region.world
+    try:
+        with sync_playwright() as p:
+            game = Game(p, config, nick="Tourist")
+            redirect(game, config, region.port)
+            if not game.start():
+                checks.record("G10", "map tour: the real client did not spawn", False, str(game.errors[:2]))
+                game.close()
+                return
+            key = region.call(lambda: next(iter(world.players)))
+            stops = {}
+            for ent in region.call(lambda: list(world.terrain)):
+                kind = next((k for k, t in KIND_OTYPE.items() if t == ent.otype), None)
+                if kind and kind not in stops:
+                    stops[kind] = ent
+            seen_kinds, shots = [], []
+            for kind, ent in stops.items():
+                x = ent.x + (ent.rect[0] / 2 - 160 if ent.rect and kind == "beach" else 0)
+                y = ent.y
+                def place():
+                    player = world.players.get(key)
+                    if player is None:
+                        return
+                    player.entity.x, player.entity.y, player.target = x, y, (x, y)
+                    player.stunned_until = world.clock() + 2.0
+                    player.hp, player.water = 100.0, 100.0
+                region.call(place)
+                game.page.mouse.move(640, 400)
+                game.pump(1.4)
+                if game.objects([ent.id]).get(str(ent.id), {}).get("oType") == ent.otype:
+                    seen_kinds.append(kind)
+                shot = OUT_DIR / f"map_{kind}.png"
+                game.page.screenshot(path=str(shot))
+                shots.append(shot.name)
+            minimap = gp.decode_world_update  # noqa: F841 - frames are decoded by Game's tap
+            errors = [e for _, e in game.errors if not any(a in e for a in AUDIO_ERRORS)]
+            missing = sorted(set(stops) - set(seen_kinds))
+            checks.record("G10", "map tour: every terrain kind of the map reaches and draws in the real client",
+                          not missing and not errors,
+                          f"{len(seen_kinds)}/{len(stops)} kinds in the client {sorted(seen_kinds)}; missing {missing}; "
+                          f"page errors {errors[:2]}; screenshots working/phase7/map_*.png")
             game.close()
     finally:
         region.stop()

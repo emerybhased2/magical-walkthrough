@@ -16,9 +16,10 @@ Rules:
     readCrystalsInfo) come from OVERRIDES below, each checked by hand against the client and
     then proven by phase7_verify.py, which feeds every layout to the real client.
 
-Each field is [op, name, default]: op is UInt8 / UInt16 / UInt32 / Int16 / String / BitGroup,
-name is the property the client stores it in (game_world sets some of them), default is the
-value sent when the world does not set it.
+Each field is [op, name, default] or [op, name, default, condition]: op is UInt8 / UInt16 / UInt32 /
+Int16 / String / BitGroup, name is the property the client stores it in (game_world sets some of
+them), default is the value sent when the world does not set it, and condition names an earlier
+field that must be non-zero for this one to be present.
 """
 
 from __future__ import annotations
@@ -56,6 +57,8 @@ OVERRIDES: dict[str, list] = {
     "object:128:2": [["UInt32", "base1_nx", 0], ["UInt32", "base1_ny", 0], ["UInt32", "base2_nx", 0],
                      ["UInt32", "base2_ny", 0]],
     "object:128:5": [["UInt32", "n_strech", 0]],
+    # oasis water 100 (L20427): UInt8 isOasisWater, then UInt16 radius x10 only when it is 1
+    "object:100": [["UInt8", "this.isOasisWater", 0], ["UInt16", "this.oasisRad10", 0, "this.isOasisWater"]],
     # 129 (L24249): UInt32 optionID, String JSON button description (JSON.parse runs on it)
     "object:129": [["UInt32", "this.optionID", 0], ["String", "_0x9ab38d", OPTION_JSON]],
     # 130 (L24309): String, String, UInt8, BitGroup (5 bools), UInt8 when the fifth bool is false

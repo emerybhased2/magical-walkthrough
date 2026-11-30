@@ -2,22 +2,25 @@
 
 Phase 5 made the archived 2025-12-10 client playable: you could spawn, eat and grow along a 3-animal chain, but
 nothing could hurt you. Phase 7 turns it into a full game loop, with biomes, water, predators, death and
-respawn, abilities, a leaderboard and chat. It also proves every object and animal layout against the real
-client.
+respawn, abilities, the upgrade menu, a leaderboard and chat, on an original map of our own design. It also
+proves every object and animal layout against the real client.
 
 ```bash
 python localstack.py up                 # or: python localstack.py restart regions web
-python phase7_verify.py                 # R1-R3 (layouts) + G1-G7 (a full life in the real client)
+python phase7_verify.py                 # R1-R4 (layouts) + G1-G10 (a full life and a map tour in the real client)
 python phase7_verify.py --only readers --measure   # also measure byte counts of classes that disagree
-python -m unittest discover -s tests    # includes tests/test_layouts.py and tests/test_survival.py
+python -m unittest discover -s tests    # includes tests/test_layouts.py, test_survival.py, test_maps.py
+ruby make_map.rb                        # (re)generate config/maps/balanced.json (ruby make_map.rb --help)
 python make_sounds.py                   # (re)write the six replacement sounds
+python make_object_images.py            # (re)draw the food, tree, anthill and cave pictures
 # http://localhost:8080/__local/admin   # region / player status page (this computer only)
 ```
 
 Set `CHROMIUM_EXECUTABLE=/path/to/chrome` to make the verifiers use a browser Playwright did not install.
 
-**Verification: 10/10 checks** (`working/phase7/verify_report.json`) and 28 offline tests across
-`tests/test_layouts.py` and `tests/test_survival.py` (147 in the whole suite). Phase 5 (8/8) and Phase 6 (12/12) still pass.
+**Verification: 14/14 checks** (`working/phase7/verify_report.json`) and 46 offline tests across
+`tests/test_layouts.py`, `tests/test_survival.py` and `tests/test_maps.py` (165 in the whole suite). Phase 5 (8/8)
+and Phase 6 (12/12) still pass.
 
 ## What is exact and what is approximation
 
@@ -25,8 +28,8 @@ The same line as in Phase 5 holds. **Exact:** every byte layout, every client-si
 shows, the object types each terrain uses, the animal and ability tables. **Approximation:** every number the
 original server decided. That covers the world size and biome layout, the evolution order and XP, radii and
 speeds, water drain, damage and regeneration, cooldowns, and which ability each animal gets. All of these live in
-`config/local_stack.json` under `gameplay` (`biomes`, `terrain`, `biome_food`, `evolution`, `survival`,
-`abilities`, `teams`), each with a `_comment`.
+`config/local_stack.json` under `gameplay` (`map`, `biome_food`, `evolution`, `survival`, `abilities`,
+`upgrade_menu`, `teams`, `aim_*`), each with a `_comment`. The map itself is our own design (see Maps).
 
 ## Task 30A — every object and animal class (done)
 
@@ -101,6 +104,75 @@ client receives and shows.
 | G5 | `leaderboardData` in the client lists both players; the player count arrives; chat works both ways (signed in) |
 | G6 | a top-tier bot eats the player: S→C 14 and the end screen with "Killed by: Chatty" (`death.png`) |
 | G7 | Continue + Play respawns with the promised XP; no page errors; every frame decoded |
+| G8 | the animal faces the cursor within 1.5° and holds still with the cursor on its body |
+| G9 | S→C 24 opens the client's "Choose an upgrade" screen; key 2 picks the second animal (`upgrade_menu.png`) |
+| G10 | map tour: all 16 terrain kinds of the configured map reach the client and draw (`map_<kind>.png`) |
+
+R4 (reader checks) feeds every object of the configured map, with the field values the world really sends, to
+the client. Defaults alone hid a bug: the oasis reads an extra radius field when `isOasisWater` is 1 (L20427),
+and one wrong object shifts every later byte of the frame. Layout fields can therefore carry a condition.
+
+## Cursor alignment
+
+The client eases its camera and every object over 0.175 s (`_0x3d12fe`, `_0x3ffebd`) and turns the cursor into a
+world point measured from the **drawn** animal (`_0x3f2406`, sent as C→S 5 every 10 ms while it changes). The
+server's animal is up to 0.175 s ahead of that, so near the cursor it used to steer the wrong way (up to 9°) and
+crawl after a cursor resting on it (6–19 units in 0.5 s). The world now replays the client's easing per player
+(`DrawnModel`), steers by the on-screen offset from the real position, and holds still when the cursor is on the
+animal's body (`aim_dead_zone`, half the radius). Measured in the client: under 1° facing error, zero drift. The
+remaining ±1–2° very close to the animal is the protocol's resolution: the cursor is sent in whole world units.
+`aim_latency_s` shifts the replay back by a round trip for a remote backend.
+
+## Upgrade menu (S→C 24 / C→S 24)
+
+Decoded from `readUpgradeMenu` (class `_0x44b67f`, L2990): spectator flag, session, timeout (s), upgrade level,
+then per choice season, animal type, biome, species, sub-species (UInt16), premium skin, skin theme, bought flag
+and a shop item id. Reaching a tier opens the client's own "Choose an upgrade" screen with that tier's animal in
+each biome (Mole / Squid / Seal …). A click or the hotkey (1, 2, 3 …) comes back as C→S 24 + index. The client
+only counts down ("auto in Ns") and never answers a timeout itself, so the server picks the animal of the biome
+the player stands in. Choices go out as bought with item `null`, or the client would open the shop instead.
+`gameplay.upgrade_menu` sets the timeout or turns the menu off.
+
+## Maps
+
+`gameplay.map` names a map file; `make_map.rb` (Ruby) writes them. The layout is our own. The live game's
+map is not in any archive (it travels over the game socket, which web archives do not record), and we do not
+copy it. A map file lists biome rectangles, circular biome areas (the volcano) and objects. The same seed and
+settings always give the same file, so it can be generated, hand-edited and committed.
+
+`config/maps/balanced.json` (seed 2021, 6400 × 4800, 148 objects):
+
+- **Biomes and water:** ocean bands west and east with beaches, arctic across the top, desert across the bottom,
+  land in the middle around a volcano. Two rivers: one flowing south from the arctic, one east into the sea.
+- **Land:** lakes, hills, mud, hiding holes, berry bushes, banana and pear trees.
+- **Arctic:** lakes, ice and hiding holes.
+- **Volcano:** lava pools around it.
+- **Desert** (the archived client's desert objects): oases, dunes, sinking sand, caves, anthills, coconut palms,
+  hills and holes.
+
+| Kind | Object | Behaviour |
+|---|---|---|
+| river | 40, whole-message layout, specType = flow | carries animals along (`river_push`), water |
+| lava | 44 | burns (`eff_onFire`, `inLava`); death reason 13, "You died from burning!" |
+| ice | 17 | `iceSliding`, faster (`ice_speed`) |
+| oasis | 100 with `isOasisWater` + radius | water in the desert |
+| tree | 101 (`foodType` picks banana / coco / default pictures) | drops its fruit every few seconds, up to 3 |
+| cave | 140 | desert hiding spot for bigger tiers (`cave_max_tier`); header 17 makes the client draw it see-through |
+| sand | 11 | sinking sand: slower (`sand_speed`) |
+| anthill | 98 | XP when touched, every 6 s (`anthill_xp`) |
+| dune, volcano, beach | 99, 47, 33 | scenery and biome |
+| lake, hill, mud, hole, bush | 4, 15, 7, 8, 27 | as before |
+
+## Generated pictures
+
+Many objects draw only from image files that no archive holds (images/data/coverage.json lists them as
+`"archived": false`). Without the files they are invisible in normal graphics: the biome food (seaweed, starfish,
+clam, arctic nut, cloudberry, carrot, watermelon …), fruit trees, anthills and caves. `make_object_images.py`
+draws simple original stand-ins with Pillow (flat shapes, nothing taken from the game) at the exact paths the
+client requests. That covers `img/<food>.png`, the `_e` "edible" versions with a bright ring,
+`gameobj/101/<tree>/trunk.png` + canopies, `img/desert/anthill/anthill.png`, and
+`gameobj/140/<biome>/cave_top.png` / `cave_bottom.png`. They go into `custom_assets/generated/`, served after the
+archive like the sounds.
 
 ## World-update header fields
 
