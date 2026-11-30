@@ -140,12 +140,12 @@ map is not in any archive (it travels over the game socket, which web archives d
 copy it. A map file lists biome rectangles, circular biome areas (the volcano) and objects. The same seed and
 settings always give the same file, so it can be generated, hand-edited and committed.
 
-`config/maps/balanced.json` (seed 2021, 6400 × 4800, 148 objects):
+`config/maps/balanced.json` (seed 2021, 6400 × 4800, 161 objects):
 
 - **Biomes and water:** ocean bands west and east with beaches, arctic across the top, desert across the bottom,
   land in the middle around a volcano. Two rivers: one flowing south from the arctic, one east into the sea.
-- **Land:** lakes, hills, mud, hiding holes, berry bushes, banana and pear trees.
-- **Arctic:** lakes, ice and hiding holes.
+- **Land:** lakes, hills, mud, hiding holes, berry bushes, banana and pear trees, and beehives by the trees.
+- **Arctic:** lakes, ice, hiding holes, igloos and two arctic volcanoes.
 - **Volcano:** lava pools around it.
 - **Desert** (the archived client's desert objects): oases, dunes, sinking sand, caves, anthills, coconut palms,
   hills and holes.
@@ -160,8 +160,51 @@ settings always give the same file, so it can be generated, hand-edited and comm
 | cave | 140 | desert hiding spot for bigger tiers (`cave_max_tier`); header 17 makes the client draw it see-through |
 | sand | 11 | sinking sand: slower (`sand_speed`) |
 | anthill | 98 | XP when touched, every 6 s (`anthill_xp`) |
-| dune, volcano, beach | 99, 47, 33 | scenery and biome |
+| igloo | 138 | arctic hiding spot like a cave (header 17) |
+| beehive | 68 | drops honeycomb (69), up to 2 |
+| arcticano, dune, volcano, beach | 42, 99, 47, 33 | scenery and biome |
 | lake, hill, mud, hole, bush | 4, 15, 7, 8, 27 | as before |
+
+### Food in every biome
+
+`gameplay.biome_food` lists the object types each biome grows; listing a type twice makes it twice as common.
+All of them are types the archived client draws as food:
+
+| Biome | Food (object types) |
+|---|---|
+| land | berries 3, green plants 6 and 25, seeds 22 and 24, raspberries 31; bananas 29 and pears 32 from trees |
+| ocean | seaweed 35, starfish 36, kelp 37, clams 38, conches 39 |
+| arctic | arctic nuts 48, cloudberries 60 |
+| desert | carrots 49, watermelons 50, watermelon slices 51; coconuts 30 from palms |
+| volcano | seeds 22 and 24 |
+
+`gameplay.special_food` adds food that belongs to a place:
+
+- **Lilypads (23)** float on every lake.
+- **Honeycomb (69)** lies by every beehive.
+- **Eggs (63)** turn up on land. About one in ten is a golden egg (specType 1), worth four times the XP.
+- **Healing stones (46)** turn up on land, in the ocean and in the arctic. The client draws each biome's version
+  (`img/healingStone[_ocean|_arctic]`), and eating one restores 30 % health.
+
+All of them are kept topped up.
+
+## Upgrade-menu pictures (decoded)
+
+Each upgrade choice is drawn as a real animal of that type (`drawnAniObj`, class `_0x1db906` L1713), using the
+class's own skin path (`getUpgradeImagePath` L9736, `getSkinName`, `getSkinImagePath` L10714). Many classes override
+`getSkinName`, so `decode_upgrade_images.py` asks the real client instead of re-deriving them. It opens the menu
+once per animal of the table and records every skin picture the page requests, with the gateway's answer.
+Results are in [`UPGRADE_IMAGES.md`](UPGRADE_IMAGES.md) and `data/upgrade_images.json`.
+
+The 73 animals request 123 skin pictures:
+
+- Most animals need one: `skins/<biome>/<animal>/<species>/<animal>.png`, with an extra `<sub>/` level for some
+  (bear, croc, dragon, trout).
+- Some draw parts: squid cape, shark and stingray tails, stingray wings, swordfish, and 38 phoenix frames.
+- Only the mouse's picture is archived. For every other animal the client falls back to its built-in look: a
+  circle in the animal's own colour (`aniCol`) with eyes, as in `upgrade_menu.png`.
+- Pictures dropped at those exact paths in the snapshot (or in `custom_assets/generated/`) are picked up with no
+  code change.
 
 ## Generated pictures
 
@@ -170,8 +213,9 @@ Many objects draw only from image files that no archive holds (images/data/cover
 clam, arctic nut, cloudberry, carrot, watermelon …), fruit trees, anthills and caves. `make_object_images.py`
 draws simple original stand-ins with Pillow (flat shapes, nothing taken from the game) at the exact paths the
 client requests. That covers `img/<food>.png`, the `_e` "edible" versions with a bright ring,
-`gameobj/101/<tree>/trunk.png` + canopies, `img/desert/anthill/anthill.png`, and
-`gameobj/140/<biome>/cave_top.png` / `cave_bottom.png`. They go into `custom_assets/generated/`, served after the
+`gameobj/101/<tree>/trunk.png` + canopies, `img/desert/anthill/anthill.png`,
+`gameobj/140/<biome>/cave_top.png` / `cave_bottom.png`, the igloo `gameobj/138/138.png`, eggs and golden eggs,
+and the three healing stones. Animal skins are not drawn: those are the game's characters. They go into `custom_assets/generated/`, served after the
 archive like the sounds.
 
 ## World-update header fields

@@ -302,6 +302,16 @@ def run(config: dict, checks) -> None:
             game.pump(1.6)
             bot.pump(0.3)
             board = game.client.ev("typeof leaderboardData !== 'undefined' ? leaderboardData.map(r => r.name) : null")
+            # chat reaches only players who see the speaker: hold the browser's animal still (cursor on it,
+            # the aim dead zone) with the bot beside it
+            game.page.mouse.move(640, 400)
+            game.pump(0.4)
+            mine = me()
+            region.call(lambda: (setattr(bot_player.entity, "x", mine.entity.x + 90),
+                                 setattr(bot_player.entity, "y", mine.entity.y),
+                                 setattr(bot_player, "target", (mine.entity.x + 90, mine.entity.y))))
+            game.pump(0.4)
+            bot.pump(0.2)
             game.page.keyboard.press("Enter")
             game.pump(0.2)
             game.page.keyboard.type("hello from the browser")

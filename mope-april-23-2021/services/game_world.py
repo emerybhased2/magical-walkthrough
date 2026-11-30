@@ -41,10 +41,16 @@ OT_ICE, OT_BEACH, OT_RIVER, OT_LAVA, OT_VOLCANO, OT_OASIS, OT_TREE = 17, 33, 40,
 # desert objects of the archived client: sand patches 11 (L8019), anthill 98 (L7431), dune 99 (class
 # _0x3865d9, L20387), cave 140 (class _0x2dcb47, L25881; header 17 shows the one you are in)
 OT_SAND, OT_ANTHILL, OT_DUNE, OT_CAVE = 11, 98, 99, 140
+# arctic: arctic volcano 42 (draw code L7891), igloo 138 (class _0x32fdd9, L25830, hiding spot like caves);
+# land: beehive 68 (L7419) dropping honeycomb 69; special food: lilypad 23 (lakes), healing stone 46
+# (img/healingStone[_ocean|_arctic], L7472), egg 63 (specType 1 = golden egg, L7414)
+OT_ARCTICANO, OT_IGLOO, OT_BEEHIVE = 42, 138, 68
+OT_LILYPAD, OT_HEALING_STONE, OT_EGG, OT_HONEYCOMB = 23, 46, 63, 69
 # map file kinds -> the client object types that draw them (draw code L7221-8007, classes 40/100/101)
 KIND_OTYPE = {"lake": OT_LAKE, "hill": OT_HILL, "mud": OT_MUD, "hole": OT_HOLE, "bush": OT_BUSH, "ice": OT_ICE,
               "beach": OT_BEACH, "river": OT_RIVER, "lava": OT_LAVA, "volcano": OT_VOLCANO, "oasis": OT_OASIS,
-              "tree": OT_TREE, "sand": OT_SAND, "anthill": OT_ANTHILL, "dune": OT_DUNE, "cave": OT_CAVE}
+              "tree": OT_TREE, "sand": OT_SAND, "anthill": OT_ANTHILL, "dune": OT_DUNE, "cave": OT_CAVE,
+              "arcticano": OT_ARCTICANO, "igloo": OT_IGLOO, "beehive": OT_BEEHIVE}
 # river current 40: specType picks the flow (L24016: 1 -> speedX -1, 3 -> speedY -1, 2/3 vertical)
 RIVER_FLOW = {"right": (0, (1, 0)), "left": (1, (-1, 0)), "down": (2, (0, 1)), "up": (3, (0, -1))}
 DEATH_BURNING = 13
@@ -153,6 +159,11 @@ DEFAULT_SURVIVAL = {
     "respawn_xp_fraction": 0.25, "boost_speed": 1.55, "mud_speed": 0.6, "wrong_biome_speed": 0.8,
     "wrong_biome_water_per_s": 2.5, "hide_max_tier": 3, "meat_xp_fraction": 0.5,
 }
+DEFAULT_SPECIAL_FOOD = {
+    "lilypads_per_lake": 2, "lilypad_xp": 10, "eggs": 10, "egg_xp": 30, "golden_egg_chance": 0.1,
+    "golden_egg_xp": 120, "healing_stones": 9, "healing_xp": 5, "healing_hp": 30, "honeycomb_per_hive": 2,
+    "honeycomb_xp": 20, "every_s": 5.0,
+}
 DEFAULT_ABILITIES = {
     "w_default": 15, "w_cooldown_s": 6.0, "w_seconds": 0.6, "w_speed": 2.3, "w_reach": 1.6, "w_damage": 18,
     "w_stun_s": 1.2, "s_ocean": 101, "s_cooldown_s": 5.0, "s_seconds": 2.5,
@@ -177,8 +188,10 @@ class World:
         self.food_count = int((self.map or {}).get("food", {}).get("total") or game.get("food_count", 220))
         self.food_rad = float(game.get("food_radius", 9))
         self.food_xp = int(game.get("food_xp", 5))
-        self.biome_food = {k: [int(t) for t in v] for k, v in (game.get("biome_food") or {}).items()}
-        self.food_xp_by_type = {int(k): int(v) for k, v in (game.get("food_xp_by_type") or {}).items()}
+        self.biome_food = {k: [int(t) for t in v] for k, v in (game.get("biome_food") or {}).items()
+                           if not k.startswith("_")}
+        self.food_xp_by_type = {int(k): int(v) for k, v in (game.get("food_xp_by_type") or {}).items()
+                                if not str(k).startswith("_")}
         # Evolution chain: the original order and thresholds were server-side and are not in the
         # client, so this is a configurable approximation (phase5/README.md).
         self.evolution = game.get("evolution") or [
@@ -197,6 +210,9 @@ class World:
         # goes out on every animal (property 108).
         self.teams = int(game.get("teams", 0))
         self.aim_compensation = bool(game.get("aim_compensation", True))
+        special = game.get("special_food")
+        self.special_food = None if special is False else {**DEFAULT_SPECIAL_FOOD, **(special or {})} \
+            if special is not None or self.map else None
         menu = game.get("upgrade_menu", {"enabled": True, "timeout_s": 10})
         self.upgrade_menu = menu if menu and menu.get("enabled", True) else None
         self.aim_latency = float(game.get("aim_latency_s", 0.0))
@@ -344,7 +360,8 @@ class World:
 
     MINIMAP_HEIGHT = 250     # the client's minimap canvas height in pixels (_0x50d1b4, L28849); scale fields are 1
 
-    MINIMAP_CIRCLES = (OT_LAKE, OT_HILL, OT_MUD, OT_LAVA, OT_VOLCANO, OT_ICE, OT_OASIS, OT_DUNE, OT_SAND)
+    MINIMAP_CIRCLES = (OT_LAKE, OT_HILL, OT_MUD, OT_LAVA, OT_VOLCANO, OT_ICE, OT_OASIS, OT_DUNE, OT_SAND,
+                       OT_ARCTICANO)
 
     def minimap_groups(self) -> list:
         """S->C 107 shape groups in minimap pixels: biome rectangles and rivers (by centre, L26972; the client
@@ -480,6 +497,8 @@ class World:
     def edible_object_types(self) -> list[int]:
         types = {self.food_type, OT_BUSH} | {t for v in self.biome_food.values() for t in v} | \
             {int(t.fields.get("this.foodType", 29)) for t in self.terrain if t.otype == OT_TREE}
+        if self.special_food:
+            types |= {OT_LILYPAD, OT_HEALING_STONE, OT_EGG, OT_HONEYCOMB}
         return sorted(types)
 
     def danger_lists(self, player: Player) -> tuple[list[int], list[int]]:
@@ -578,6 +597,53 @@ class World:
             if player.conn_key in self.players:
                 self._upgrade(player, now)
         self._fruit_trees(now)
+        self._special_spawns(now)
+
+    def _special(self, otype: int, x: float, y: float, rad: float, xp: int, source: int = 0, spec: int = 0) -> Entity:
+        food = Entity(self.new_id(), otype, x, y, rad, angle=self.rng.uniform(0, 360),
+                      biome=BIOMES[self.biome_at(x, y)], xp_value=xp)
+        food.fields["_special"] = source or otype
+        food.spec_type = spec
+        self.entities[food.id] = food
+        return food
+
+    def _special_spawns(self, now: float) -> None:
+        """Lilypads on lakes, honeycomb by beehives, rare eggs (some golden) and healing stones, kept topped up."""
+        cfg = self.special_food
+        if not cfg or now < getattr(self, "_next_special", 0):
+            return
+        self._next_special = now + float(cfg["every_s"])
+        counts: dict = {}
+        for e in self.entities.values():
+            key = e.fields.get("_special")
+            if key:
+                counts[key] = counts.get(key, 0) + 1
+        for lake in (t for t in self.terrain if t.otype == OT_LAKE):
+            if counts.get(lake.id, 0) < int(cfg["lilypads_per_lake"]):
+                a, r = self.rng.uniform(0, 2 * math.pi), self.rng.uniform(0, lake.rad * 0.6)
+                self._special(OT_LILYPAD, lake.x + math.cos(a) * r, lake.y + math.sin(a) * r, 14,
+                              int(cfg["lilypad_xp"]), source=lake.id)
+        for hive in (t for t in self.terrain if t.otype == OT_BEEHIVE):
+            if counts.get(hive.id, 0) < int(cfg["honeycomb_per_hive"]):
+                a = self.rng.uniform(0, 2 * math.pi)
+                d = hive.rad + self.rng.uniform(15, 40)
+                self._special(OT_HONEYCOMB, hive.x + math.cos(a) * d, hive.y + math.sin(a) * d, 12,
+                              int(cfg["honeycomb_xp"]), source=hive.id)
+        if counts.get(OT_EGG, 0) < int(cfg["eggs"]):
+            x, y = self._point_in("land")
+            golden = self.rng.random() < float(cfg["golden_egg_chance"])
+            self._special(OT_EGG, x, y, 14, int(cfg["golden_egg_xp" if golden else "egg_xp"]), spec=1 if golden else 0)
+        if counts.get(OT_HEALING_STONE, 0) < int(cfg["healing_stones"]):
+            x, y = self._point_in(self.rng.choice(["land", "ocean", "arctic"]))
+            self._special(OT_HEALING_STONE, x, y, 16, int(cfg["healing_xp"]))
+
+    def _point_in(self, biome: str) -> tuple[float, float]:
+        for _ in range(60):
+            x, y = self.random_point(60)
+            if self.biome_at(x, y) == biome and self.terrain_at(x, y, OT_LAKE) is None and \
+                    self.terrain_at(x, y, OT_LAVA, 40) is None:
+                return x, y
+        return self.random_point(60)
 
     def _fruit_trees(self, now: float) -> None:
         """Fruit trees (101) drop their fruit (the tree's foodType) around them, a few at a time."""
@@ -650,7 +716,8 @@ class World:
         on_ice = self.terrain_at(ent.x, ent.y, OT_ICE) is not None
         in_mud = self.terrain_at(ent.x, ent.y, OT_MUD) is not None
         hole = None                     # hiding holes shelter small tiers, desert caves somewhat bigger ones
-        for otype, max_tier in ((OT_HOLE, int(s["hide_max_tier"])), (OT_CAVE, int(s.get("cave_max_tier", 6)))):
+        for otype, max_tier in ((OT_HOLE, int(s["hide_max_tier"])), (OT_CAVE, int(s.get("cave_max_tier", 6))),
+                                (OT_IGLOO, int(s.get("cave_max_tier", 6)))):
             spot = self.terrain_at(ent.x, ent.y, otype, margin=-ent.rad * 0.3)
             if spot is not None and player.tier <= max_tier:
                 hole = spot
@@ -709,7 +776,10 @@ class World:
                 self.remove(food.id, killer=ent.id)
                 player.xp += food.xp_value or self.food_xp
                 player.eaten += 1
-                if not food.fields.get("meat") and not food.fields.get("_tree"):
+                if food.otype == OT_HEALING_STONE:          # healing stones restore health
+                    player.hp = min(100.0, player.hp + float(self.special_food.get("healing_hp", 30)))
+                    ent.hp = int(round(player.hp))
+                if not food.fields.get("meat") and not food.fields.get("_tree") and not food.fields.get("_special"):
                     self.spawn_food()
         now = self.clock()
         for source_type in (OT_BUSH, OT_ANTHILL):

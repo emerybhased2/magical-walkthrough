@@ -45,7 +45,7 @@ class MapFileTests(unittest.TestCase):
         self.assertEqual(sorted(b["biome"] for b in data["biomes"]), ["arctic", "desert", "land", "ocean", "ocean"])
         kinds = Counter(o["kind"] for o in data["objects"])
         for kind in ("lake", "hill", "mud", "hole", "bush", "tree", "ice", "oasis", "lava", "volcano", "river",
-                     "beach", "dune", "sand", "cave", "anthill"):
+                     "beach", "dune", "sand", "cave", "anthill", "beehive", "igloo", "arcticano"):
             self.assertGreater(kinds[kind], 0, kind)
 
     @unittest.skipUnless(shutil.which("ruby"), "ruby not installed")
@@ -160,6 +160,43 @@ class MapWorldTests(unittest.TestCase):
         xp = player.xp
         self.step()
         self.assertEqual(player.xp - xp, 20)
+
+    def test_every_biome_gets_its_own_food(self):
+        w = World({"gameplay": {"map": "config/maps/balanced.json", "evolution": TIERS,
+                                "upgrade_menu": {"enabled": False},
+                                "biome_food": {"land": [3, 6, 25, 22, 24, 31], "ocean": [35, 36, 37, 38, 39],
+                                               "arctic": [48, 60], "desert": [49, 50, 51]}}},
+                  rng=random.Random(3), clock=self.clock)
+        by_biome: dict = {}
+        for e in w.entities.values():
+            if e not in w.terrain:
+                by_biome.setdefault(w.biome_at(e.x, e.y), set()).add(e.otype)
+        self.assertEqual(by_biome["ocean"], {35, 36, 37, 38, 39})
+        self.assertEqual(by_biome["arctic"], {48, 60})
+        self.assertEqual(by_biome["desert"], {49, 50, 51})
+        self.assertEqual(by_biome["land"], {3, 6, 25, 22, 24, 31})
+
+    def test_special_food_lilypads_honeycomb_eggs_and_healing_stones(self):
+        self.step(1.0, 40)
+        specials = [e for e in self.world.entities.values() if e.fields.get("_special")]
+        kinds = {e.otype for e in specials}
+        self.assertTrue({23, 69, 63, 46} <= kinds, kinds)
+        lake_ids = {t.id for t in self.world.terrain if t.otype == 4}
+        pads = [e for e in specials if e.otype == 23]
+        self.assertTrue(all(e.fields["_special"] in lake_ids for e in pads))
+        self.assertTrue(all(self.world.biome_at(e.x, e.y) == "land" for e in specials if e.otype == 63))
+        stone = next(e for e in specials if e.otype == 46)
+        player = self.put(stone.x, stone.y)
+        player.hp = 40.0
+        self.step()
+        self.assertGreaterEqual(player.hp, 69)
+
+    def test_igloo_shelters_like_a_cave(self):
+        igloo = self.first(138)
+        player = self.put(igloo.x, igloo.y)
+        self.step()
+        self.assertIn("inHidingHole", player.entity.flags)
+        self.assertEqual(self.world.biome_at(igloo.x, igloo.y), "arctic")
 
     def test_spawn_lands_on_land_away_from_lava_and_rivers(self):
         for key in range(20):

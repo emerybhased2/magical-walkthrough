@@ -460,21 +460,43 @@
       }
     },
     "biome_food": {
+      "_comment": "object types the archived client draws as food in each biome; a type listed twice is twice as common",
       "land": [
-        3
+        3,
+        3,
+        3,
+        3,
+        6,
+        25,
+        22,
+        24,
+        31,
+        31
       ],
       "ocean": [
         35,
+        35,
         36,
-        38
+        37,
+        37,
+        38,
+        39
       ],
       "arctic": [
         48,
+        48,
+        60,
         60
       ],
       "desert": [
         49,
-        50
+        49,
+        50,
+        51
+      ],
+      "volcano": [
+        22,
+        24
       ]
     },
     "food_xp_by_type": {
@@ -488,7 +510,15 @@
       "50": 10,
       "29": 15,
       "30": 15,
-      "32": 15
+      "32": 15,
+      "6": 4,
+      "25": 4,
+      "22": 3,
+      "24": 6,
+      "31": 8,
+      "37": 6,
+      "39": 10,
+      "51": 8
     },
     "survival": {
       "_comment": "rates per second; tier gaps decide who eats (whole) and who bites whom",
@@ -565,6 +595,21 @@
     "upgrade_menu": {
       "enabled": true,
       "timeout_s": 10
+    },
+    "special_food": {
+      "_comment": "lilypads on lakes, honeycomb by beehives, eggs (some golden) on land, healing stones (heal HP) on land/ocean/arctic",
+      "lilypads_per_lake": 2,
+      "lilypad_xp": 10,
+      "eggs": 10,
+      "egg_xp": 30,
+      "golden_egg_chance": 0.1,
+      "golden_egg_xp": 120,
+      "healing_stones": 9,
+      "healing_xp": 5,
+      "healing_hp": 30,
+      "honeycomb_per_hive": 2,
+      "honeycomb_xp": 20,
+      "every_s": 5.0
     }
   }
 }

@@ -20,7 +20,8 @@
 #   { "name", "seed", "width", "height",
 #     "biomes":  [ {"biome": "land|ocean|arctic|desert", "x", "y", "w", "h"} ]   rectangles, later wins
 #     "areas":   [ {"biome": "volcano", "x", "y", "r"} ]                         circular biome zones
-#     "objects": [ {"kind": "lake|hill|mud|hole|bush|tree|ice|oasis|lava|volcano|dune|sand|cave|anthill",
+#     "objects": [ {"kind": "lake|hill|mud|hole|bush|tree|ice|oasis|lava|volcano|dune|sand|cave|anthill|
+#                   beehive|igloo|arcticano",
 #                   "x", "y", "r", ...},
 #                  {"kind": "river|beach", "x", "y", "w", "h", "flow": "up|down|left|right"} ]
 #     "food":    {"total": n} }
@@ -31,7 +32,7 @@ require "optparse"
 opts = {
   seed: 2021, name: "balanced", width: 6400, height: 4800, ocean: 0.16, arctic: 0.27, desert: 0.27,
   lakes: 16, hills: 14, mud: 8, holes: 18, bushes: 22, trees: 10, ice: 8, oases: 5, lava: 5, food: 900,
-  dunes: 9, sand: 12, caves: 5, anthills: 6, palms: 5,
+  dunes: 9, sand: 12, caves: 5, anthills: 6, palms: 5, beehives: 6, igloos: 5, arcticanos: 2,
   out: nil
 }
 OptionParser.new do |o|
@@ -43,7 +44,8 @@ OptionParser.new do |o|
   o.on("--ocean F", Float, "width of each ocean band, fraction of the width (0.16)") { |v| opts[:ocean] = v }
   o.on("--arctic F", Float, "arctic band, fraction of the height (0.27)") { |v| opts[:arctic] = v }
   o.on("--desert F", Float, "desert band, fraction of the height (0.27)") { |v| opts[:desert] = v }
-  %i[lakes hills mud holes bushes trees ice oases lava food dunes sand caves anthills palms].each do |key|
+  %i[lakes hills mud holes bushes trees ice oases lava food dunes sand caves anthills palms beehives igloos
+     arcticanos].each do |key|
     o.on("--#{key} N", Integer, "how many #{key}") { |v| opts[key] = v }
   end
   o.on("--out PATH", "output file (default config/maps/<name>.json)") { |v| opts[:out] = v }
@@ -137,7 +139,16 @@ scatter(objects, "bush", opts[:bushes], land_box, 38, 50)
 fruits = [29, 32] # banana, pear on land; coconut palms grow in the desert (client object types)
 scatter(objects, "tree", opts[:trees], land_box, 60, 80, -> { { food: fruits[RNG.rand(fruits.size)] } })
 
+# beehives hang by the land trees (they drop honeycomb)
+objects.select { |o| o[:kind] == "tree" }.first(opts[:beehives]).each do |tree|
+  angle = RNG.rand * 2 * Math::PI
+  objects << { kind: "beehive", x: (tree[:x] + Math.cos(angle) * (tree[:r] + 45)).round,
+               y: (tree[:y] + Math.sin(angle) * (tree[:r] + 45)).round, r: 26 }
+end
+
 arctic = [land_x0, 0, land_x1, arctic_h - 40]
+scatter(objects, "arcticano", opts[:arcticanos], arctic, 110, 150)
+scatter(objects, "igloo", opts[:igloos], arctic, 60, 80)
 scatter(objects, "lake", opts[:lakes] - (opts[:lakes] * 0.6).round, arctic, 80, 130)
 scatter(objects, "ice", opts[:ice], arctic, 90, 150)
 scatter(objects, "hole", (opts[:holes] * 0.25).round, arctic, 34, 44)

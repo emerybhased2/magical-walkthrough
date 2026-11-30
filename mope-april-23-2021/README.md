@@ -242,8 +242,9 @@ Every object and animal layout (175 object classes, 114 animal classes) is prove
 client. On top of that sits the full game loop: biomes (land, ocean, arctic, desert) with lakes, hills, mud,
 hiding holes and berry bushes; water and thirst; HP, bites and being eaten; the client's death screen and
 respawn; boost, W abilities and the ocean Dive; the client's upgrade (animal choice) menu; exact cursor
-following; leaderboard, player count and chat; optional teams; an original map with rivers, a volcano and the
-archived client's desert (`ruby make_map.rb`); replacement sounds and pictures; and a local admin page at
+following; leaderboard, player count and chat; optional teams; an original map with rivers, a volcano, igloos,
+the archived client's desert and every biome's own food (`ruby make_map.rb`); the upgrade-menu pictures decoded
+per animal (`decode_upgrade_images.py`); replacement sounds and pictures; and a local admin page at
 `/__local/admin`. See [`phase7/README.md`](phase7/README.md); `python phase7_verify.py` runs 14 checks in
 Chromium, including a whole life from spawn to being eaten to respawn, and a tour of every map feature.
 

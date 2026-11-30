@@ -315,8 +315,25 @@ def caves() -> dict:
     for biome, (rock, dark) in colours.items():
         out[f"gameobj/140/{biome}/cave_bottom.png"] = cave(False, rock, dark)
         out[f"gameobj/140/{biome}/cave_top.png"] = cave(True, rock, dark)
-    out["gameobj/138/138.png"] = cave(False, *colours[0])
+    out["gameobj/138/138.png"] = igloo()
     return out
+
+
+def igloo():
+    """Object 138 (class _0x32fdd9, L25830 names it 'igloo'): a snow dome seen from above, entrance below."""
+    img = canvas()
+    d = draw(img)
+    c = SIZE / 2
+    disc(d, c, c, 110, (240, 246, 250, 255), (170, 190, 205, 255), 5)
+    for r in (80, 50, 22):
+        d.ellipse([c - r, c - r, c + r, c + r], outline=(185, 205, 220, 255), width=4)
+    for i in range(12):
+        a = 2 * math.pi * i / 12
+        d.line([c + math.cos(a) * 22, c + math.sin(a) * 22, c + math.cos(a) * 110, c + math.sin(a) * 110],
+               fill=(185, 205, 220, 255), width=3)
+    d.rectangle([c - 26, c + 88, c + 26, c + 124], fill=(240, 246, 250, 255), outline=(170, 190, 205, 255), width=4)
+    d.rectangle([c - 14, c + 100, c + 14, c + 124], fill=(60, 75, 95, 255))
+    return img
 
 
 def main() -> int:
