@@ -10,7 +10,8 @@ paths the client asks for, into custom_assets/generated/assets/s/1/, which the w
 its last asset fallback (config/local_stack.json -> web.asset_fallbacks). Archived files always win.
 
   food       img/<name>.png and img/<name>_e.png (the "_e" picture is used when the food is in your
-             edible list, isEdibleOutlined L8236; drawn here with a bright edible ring)
+             edible list, isEdibleOutlined L8236; drawn here with a bright edible ring), eggs (63, L7414)
+             and img/healingStone[_ocean|_arctic].png (46, L7472)
   trees      gameobj/101/<banana|coco|fir|default>/trunk.png, canopy.png / canopy<biome>.png (L23619)
   anthill    img/desert/anthill/anthill.png (object 98, L7431)
   caves      gameobj/140/<biome>/cave_bottom.png and cave_top.png (object 140, L25896),
@@ -172,7 +173,32 @@ def meat():
     return img
 
 
+def stone(base, glint):
+    img = canvas()
+    d = draw(img)
+    c = SIZE / 2
+    d.polygon([(c - 90, c + 20), (c - 50, c - 80), (c + 40, c - 95), (c + 95, c - 10), (c + 60, c + 85), (c - 40, c + 90)],
+              fill=base, outline=(0, 0, 0, 90))
+    d.polygon([(c - 40, c - 50), (c + 10, c - 70), (c + 30, c - 30), (c - 10, c - 10)], fill=glint)
+    d.line([c - 12, c + 20, c + 32, c + 20], fill=(255, 255, 255, 230), width=10)    # a white cross: it heals
+    d.line([c + 10, c - 2, c + 10, c + 42], fill=(255, 255, 255, 230), width=10)
+    return img
+
+
+def egg(shell, spots):
+    img = canvas()
+    d = draw(img)
+    c = SIZE / 2
+    d.ellipse([c - 70, c - 95, c + 70, c + 90], fill=shell, outline=(0, 0, 0, 80), width=4)
+    for x, y, r in ((-25, -30, 12), (20, 10, 9), (-10, 40, 7), (30, -50, 6)):
+        disc(d, c + x, c + y, r, spots)
+    d.ellipse([c - 40, c - 70, c - 15, c - 35], fill=(255, 255, 255, 160))
+    return img
+
+
 FOOD = {
+    "egg": lambda: egg((245, 240, 225, 255), (200, 185, 150, 255)),
+    "goldenegg": lambda: egg((245, 200, 60, 255), (255, 235, 140, 255)),
     "seaweed": lambda: weed((40, 140, 60, 255), (80, 190, 90, 255)),
     "kelp": lambda: weed((90, 110, 30, 255), (140, 150, 50, 255)),
     "starfish": lambda: star((240, 120, 60, 255)),
@@ -304,6 +330,10 @@ def main() -> int:
         img = make()
         images[f"img/{name}.png"] = img
         images[f"img/{name}_e.png"] = edible(img)
+    for suffix, base, glint in (("", (120, 160, 110, 255), (170, 210, 160, 255)),
+                                ("_ocean", (90, 130, 170, 255), (150, 190, 220, 255)),
+                                ("_arctic", (170, 190, 205, 255), (225, 235, 245, 255))):
+        images[f"img/healingStone{suffix}.png"] = stone(base, glint)     # object 46, L7472
     images.update(trees())
     images["img/desert/anthill/anthill.png"] = anthill()
     images.update(caves())
