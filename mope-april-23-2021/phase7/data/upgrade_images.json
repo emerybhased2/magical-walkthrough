@@ -1,0 +1,1064 @@
+{
+ "generated_at": "2026-11-30T02:35:07Z",
+ "client": "2025-12-10",
+ "animals": {
+  "1": {
+   "name": "Mouse",
+   "skin": "mouse",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/mouse/0/mouse.png",
+     "status": 200,
+     "source": "snapshot (loaded earlier)"
+    }
+   ]
+  },
+  "2": {
+   "name": "Rabbit",
+   "skin": "rabbit",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/rabbit/0/rabbit.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "3": {
+   "name": "Pig",
+   "skin": "pig",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/pig/0/pig.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "4": {
+   "name": "Fox",
+   "skin": "fox",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/fox/0/fox.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "5": {
+   "name": "Deer",
+   "skin": "deer",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/deer/0/deer.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "6": {
+   "name": "Mole",
+   "skin": "mole",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/mole/0/mole.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "7": {
+   "name": "Zebra",
+   "skin": "zebra",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/zebra/0/zebra.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "8": {
+   "name": "Lion",
+   "skin": "lion",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/lion/0/lion.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "9": {
+   "name": "CHEETAH",
+   "skin": "bigcat/cheetah",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/bigcat/0/cheetah.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "10": {
+   "name": "Bear",
+   "skin": "bear",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/bear/0/0/bear.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "11": {
+   "name": "Croc",
+   "skin": "croc",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/croc/0/0/croc.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "12": {
+   "name": "Rhino",
+   "skin": "rhino",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/rhino/0/rhino.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "13": {
+   "name": "Hippo",
+   "skin": "hippo",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/hippo/0/hippo.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "14": {
+   "name": "Dragon",
+   "skin": "dragon",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/dragon/0/0/dragon.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "15": {
+   "name": "Shrimp",
+   "skin": "shrimp",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/ocean/shrimp/0/shrimp.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "16": {
+   "name": "Trout",
+   "skin": "trout",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/ocean/trout/0/0/trout.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "17": {
+   "name": "Crab",
+   "skin": "crab",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/ocean/crab/0/crab.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "18": {
+   "name": "Squid",
+   "skin": "squid",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/ocean/squid/0/cape.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/ocean/squid/0/squid.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "19": {
+   "name": "Shark",
+   "skin": "shark",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/ocean/shark/0/shark.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/ocean/shark/0/tail.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "20": {
+   "name": "Stingray",
+   "skin": "stingray",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/ocean/stingray/0/leftwing.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/ocean/stingray/0/rightwing.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/ocean/stingray/0/stingray.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/ocean/stingray/0/tail.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "21": {
+   "name": "Turtle",
+   "skin": "turtle",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/ocean/turtle/0/turtle.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "22": {
+   "name": "Sea-horse",
+   "skin": "seahorse",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/ocean/seahorse/0/seahorse.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "23": {
+   "name": "Jellyfish",
+   "skin": "jellyfish",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/ocean/jellyfish/0/jellyfish.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "24": {
+   "name": "The Kraken",
+   "skin": "kraken",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/ocean/kraken/0/0/kraken.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "25": {
+   "name": "Pufferfish",
+   "skin": "pufferfish",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/ocean/pufferfish/0/pufferfish.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "26": {
+   "name": "Killer Whale",
+   "skin": "killerwhale",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/ocean/killerwhale/0/killerwhale.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "27": {
+   "name": "Swordfish",
+   "skin": "swordfish",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/ocean/swordfish/0/0/nose.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/ocean/swordfish/0/0/swordfish.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/ocean/swordfish/0/0/tail.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "28": {
+   "name": "Gorilla",
+   "skin": "gorilla",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/gorilla/0/0/gorilla.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "29": {
+   "name": "Octopus",
+   "skin": "octopus",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/ocean/octopus/0/head.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/ocean/octopus/0/octopus.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "30": {
+   "name": "Wolf",
+   "skin": "arctic/wolf",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/arctic/wolf/0/wolf.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "31": {
+   "name": "Arctic Hare",
+   "skin": "arctic/arctichare",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/arctic/arctichare/0/arctichare.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "32": {
+   "name": "The Yeti!",
+   "skin": "arctic/yeti",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/arctic/yeti/0/yeti.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "33": {
+   "name": "Chipmunk",
+   "skin": "arctic/chipmunk",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/arctic/chipmunk/0/chipmunk.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "34": {
+   "name": "Muskox",
+   "skin": "arctic/muskox",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/arctic/muskox/0/muskox.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "35": {
+   "name": "Penguin",
+   "skin": "arctic/penguin",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/arctic/penguin/0/penguin.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "36": {
+   "name": "Polar Bear",
+   "skin": "arctic/bear/bear",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/arctic/bear/0/bear.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "37": {
+   "name": "Seal",
+   "skin": "arctic/seal",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/arctic/seal/0/seal.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "38": {
+   "name": "Snow leopard",
+   "skin": "arctic/snowleopard",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/arctic/snowleopard/0/snowleopard.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "39": {
+   "name": "Walrus",
+   "skin": "arctic/walrus",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/arctic/walrus/0/walrus.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "40": {
+   "name": "Reindeer",
+   "skin": "arctic/reindeer",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/arctic/reindeer/0/reindeer.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "41": {
+   "name": "Arctic Fox",
+   "skin": "arctic/arcticfox",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/arctic/arcticfox/0/arcticfox.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "42": {
+   "name": "Wolverine",
+   "skin": "arctic/wolverine",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/arctic/wolverine/0/wolverine.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "43": {
+   "name": "Mammoth",
+   "skin": "arctic/mammoth",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/arctic/mammoth/0/mammoth.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "44": {
+   "name": "Donkey",
+   "skin": "donkey",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/donkey/0/donkey.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "45": {
+   "name": "Snail",
+   "skin": "snail",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/ocean/snail/snail.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/ocean/snail/snail_head.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "46": {
+   "name": "Black Dragon",
+   "skin": "blackdragon",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/volcano/blackdragon/0/blackdragon.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "47": {
+   "name": "Sabertooth Tiger",
+   "skin": "sabertoothtiger",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/arctic/sabertooth/0/sabertooth.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "48": {
+   "name": "Elephant",
+   "skin": "elephant",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/elephant/0/0/elephant.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "49": {
+   "name": "Blue Whale",
+   "skin": "bluewhale",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/ocean/bluewhale/0/0/bluewhale.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "50": {
+   "name": "Cobra",
+   "skin": "cobra",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/cobra/0/cobra.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/land/cobra/0/tongue.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "51": {
+   "name": "Boa Constrictor",
+   "skin": "boaConstrictor",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/boaconstrictor/0/boaconstrictor.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/land/boaconstrictor/0/tongue.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "52": {
+   "name": "Giant Spider",
+   "skin": "giantSpider",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/giantspider/0/giantspider.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "53": {
+   "name": "T-REX",
+   "skin": "trex",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/trex/0/trex.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "54": {
+   "name": "Tiger",
+   "skin": "tiger",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/tiger/0/tiger.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "55": {
+   "name": "Giraffe",
+   "skin": "giraffe",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/giraffe/0/giraffe.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "56": {
+   "name": "Eagle",
+   "skin": "eagle",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/eagle/0/eagle.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "57": {
+   "name": "Hedgehog",
+   "skin": "hedgehog",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/hedgehog/0/hedgehog.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "59": {
+   "name": "Duckling",
+   "skin": "duck/duckling",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/duck/duckling.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "60": {
+   "name": "Lemming",
+   "skin": "arctic/lemming",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/arctic/lemming/0/lemming.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "61": {
+   "name": "King Crab",
+   "skin": "kingcrab",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/ocean/kingcrab/0/kingcrab.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "62": {
+   "name": "Frog",
+   "skin": "frog/frog",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/frog/frog.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "63": {
+   "name": "Ostrich",
+   "skin": "ostrich/ostrich",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/ostrich/0/ostrich.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "64": {
+   "name": "Pelican",
+   "skin": "pelican/pelican",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/pelican/0/pelican.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "65": {
+   "name": "Falcon",
+   "skin": "falcon/falcon",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/falcon/0/falcon.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "66": {
+   "name": "Snowy Owl",
+   "skin": "snowyowl/snowyowl",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/arctic/snowyowl/0/snowyowl.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "68": {
+   "name": "Phoenix",
+   "skin": "phoenix/phoenix",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins//volcano/phoenix/0/phoenix.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0//tail/tail_0.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0//tail/tail_1.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0//tail/tail_2.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0//tail/tail_3.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0//tail/tail_4.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0//tail_mid/tail_mid_0.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0//tail_mid/tail_mid_1.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0//tail_mid/tail_mid_2.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0//tail_mid/tail_mid_3.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0//tail_mid/tail_mid_4.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/phoenix_body.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/phoenix_head.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/tail_flipped/tail_0.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/tail_flipped/tail_1.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/tail_flipped/tail_4.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/tail_flipped/tail_5.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/wing_flame_orange/wing_flame_orange_1.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/wing_flame_orange/wing_flame_orange_2.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/wing_flame_orange/wing_flame_orange_3.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/wing_flame_orange/wing_flame_orange_4.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/wing_flame_orange/wing_flame_orange_5.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/wing_flame_orange/wing_flame_orange_6.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/wing_flame_orange_flipped/wing_flame_orange_1.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/wing_flame_orange_flipped/wing_flame_orange_2.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/wing_flame_orange_flipped/wing_flame_orange_3.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/wing_flame_orange_flipped/wing_flame_orange_4.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/wing_flame_orange_flipped/wing_flame_orange_5.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/wing_flame_orange_flipped/wing_flame_orange_6.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/wing_flame_yellow/wing_flame_yellow_0.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/wing_flame_yellow/wing_flame_yellow_1.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/wing_flame_yellow/wing_flame_yellow_2.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/wing_flame_yellow/wing_flame_yellow_3.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/wing_flame_yellow_flipped/wing_flame_yellow_0.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/wing_flame_yellow_flipped/wing_flame_yellow_1.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/wing_flame_yellow_flipped/wing_flame_yellow_2.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/wing_flame_yellow_flipped/wing_flame_yellow_3.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/wing_flame_yellow_flipped/wing_flame_yellow_4.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "69": {
+   "name": "Baby Ostrich",
+   "skin": "ostrich/baby-ostrich",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/ostrich/0/ostrich-baby.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/volcano/phoenix/0/wing_flame_yellow/wing_flame_yellow_4.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "70": {
+   "name": "Sea Monster",
+   "skin": "seamonster",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/ocean/seamonster/0/seamonster.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "71": {
+   "name": "Land Monster",
+   "skin": "landmonster",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/volcano/landmonster/0/0/landmonster.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "72": {
+   "name": "Ice Monster",
+   "skin": "icemonster",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/arctic/icemonster/0/ability.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "73": {
+   "name": "Dino Monster",
+   "skin": "dinomonster",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/dinomonster/0/dinomonster1.png",
+     "status": 404,
+     "source": ""
+    },
+    {
+     "path": "/assets/s/1/skins/land/dinomonster/0/dinomonster2.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "74": {
+   "name": "Pigeon",
+   "skin": "pigeon/pigeon",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins/land/pigeon/0/pigeon.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  },
+  "75": {
+   "name": "Toucan",
+   "skin": "toucan/toucan",
+   "requests": [
+    {
+     "path": "/assets/s/1/skins//land/toucan/0/toucan.png",
+     "status": 404,
+     "source": ""
+    }
+   ]
+  }
+ },
+ "summary": {
+  "animals": 73,
+  "requests": 123,
+  "served": 1
+ }
+}

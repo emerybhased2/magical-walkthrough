@@ -63,13 +63,18 @@ def main(argv=None) -> int:
 
         def on_response(resp):
             path = urlsplit(resp.url).path
-            if path.endswith((".png", ".svg", ".webp", ".jpg")):
+            # the menu draws animals only: keep skin pictures (assets/s/<season>/skins, themes assets/t/...);
+            # the game world keeps loading food and terrain pictures in the background meanwhile
+            if path.endswith((".png", ".svg", ".webp", ".jpg")) and ("/skins/" in path or path.startswith("/assets/t/")):
                 requests.append((path, resp.status, resp.headers.get("x-local-source", "")))
         game.page.on("response", on_response)
         if not game.start():
             print("error: the client did not get in game", file=sys.stderr)
             return 1
         game.pump(1.5)
+        preloaded = {}                  # pictures the game loaded before the menus (the player's own animal)
+        for path, status, source in requests:
+            preloaded.setdefault(path, (status, source))
         for index, animal in enumerate(animals):
             requests.clear()
             menu = gp.msg_upgrade_menu([{"animal": animal["id"], "biome": biome_guess(animal.get("skin", "")),
@@ -81,6 +86,11 @@ def main(argv=None) -> int:
             seen = {}
             for path, status, source in requests:
                 seen.setdefault(path, (status, source))
+            skin_dir = (animal.get("skin") or "").split("/")[-1]
+            if not seen and skin_dir:   # the browser does not ask twice for a picture it already holds
+                for path, answer in preloaded.items():
+                    if f"/skins/" in path and f"/{skin_dir}/" in path:
+                        seen[path] = (answer[0], (answer[1] + " " if answer[1] else "") + "(loaded earlier)")
             results[str(animal["id"])] = {
                 "name": animal["name"], "skin": animal.get("skin"),
                 "requests": [{"path": path, "status": status, "source": source}

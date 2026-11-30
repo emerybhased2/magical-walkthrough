@@ -268,12 +268,22 @@ def reader_checks(config: dict, checks: Checks, do_measure: bool) -> None:
         # R4: the configured map's own objects, with the field values the world really sends
         import copy as _copy
         from services.game_world import World
-        world = World(config)
+        clock = [1000.0]
+        world = World(config, clock=lambda: clock[0])
+        for _ in range(40):                 # let lilypads, honeycomb, eggs, healing stones and fruit appear
+            clock[0] += 5.0
+            world.tick(0.1)
+        egg = next((e for e in world.entities.values() if e.otype == 63), None)
+        if egg is not None:                 # one golden egg (specType 1) for sure
+            golden = _copy.copy(egg)
+            golden.fields, golden.spec_type, golden.id = dict(egg.fields), 1, world.new_id()
+            world.entities[golden.id] = golden
         here = game.me()
         samples, seen_food = [], set()
         for ent in list(world.terrain) + list(world.entities.values()):
-            if ent in world.terrain or ent.otype not in seen_food:
-                seen_food.add(ent.otype)
+            kind = (ent.otype, getattr(ent, "spec_type", 0))
+            if ent in world.terrain or kind not in seen_food:
+                seen_food.add(kind)
                 obj = _copy.copy(ent)
                 obj.fields = dict(ent.fields)
                 obj.id, obj.x, obj.y = next_id(), here["x"] + 40, here["y"] + 40
