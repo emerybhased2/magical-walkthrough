@@ -16,6 +16,8 @@ world object, while every effect is judged by what the archived client receives 
   G6  predation: a bigger animal bites (HP property + hurt flag) and then eats the player: S->C 14,
       the end screen shows "killed by" with the predator's name (screenshot death.png)
   G7  respawn: Continue + Play spawns again with part of the XP; every frame decoded cleanly
+  G8  cursor: the animal faces the cursor within 1.5 deg and holds still with the cursor on its body
+      (the server replays the client's 0.175 s camera easing and steers from the drawn animal)
 """
 
 from __future__ import annotations
@@ -339,6 +341,28 @@ def run(config: dict, checks) -> None:
                           f"respawned {respawned} alive {alive} xp {again.xp if again else None} "
                           f"(death said {death.get('respawn_xp')}); page errors {errors[:2]}; "
                           f"decode errors {frames_bad[:2]}")
+            # G8 the animal follows the cursor exactly
+            js = "(() => { const o = window.__mope().objs[window.__mope().me]; return o ? [o.angle, o.x, o.y] : null })()"
+            facing = []
+            for dx, dy in ((220, 0), (0, -160), (-120, 90)):
+                game.page.mouse.move(640 + dx, 400 + dy)
+                game.pump(1.2)
+                for _ in range(6):
+                    game.pump(0.05)
+                    st = game.client.ev(js)
+                    if st:
+                        err = (st[0] - math.atan2(dy, dx) + math.pi) % (2 * math.pi) - math.pi
+                        facing.append(abs(math.degrees(err)))
+            game.page.mouse.move(643, 402)            # on the animal's own body
+            game.pump(1.5)
+            a = game.client.ev(js)
+            game.pump(0.6)
+            b = game.client.ev(js)
+            drift = math.hypot(b[1] - a[1], b[2] - a[2]) if a and b else None
+            checks.record("G8", "the animal faces and moves exactly toward the cursor, and holds still under it",
+                          bool(facing) and max(facing) < 1.5 and drift is not None and drift < 0.5,
+                          f"facing error max {max(facing) if facing else None:.2f} deg over {len(facing)} samples; "
+                          f"drift with the cursor on the animal {drift if drift is None else round(drift, 2)} units")
             bot.close()
             game.close()
     finally:

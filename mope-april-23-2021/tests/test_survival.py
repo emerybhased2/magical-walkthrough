@@ -227,6 +227,47 @@ class AbilityTests(Base):
         self.assertLess(player.water, 100 - 5)
 
 
+class AimTests(Base):
+    def test_cursor_is_measured_from_where_the_client_draws_the_animal(self):
+        player = self.spawn("a", "Aim", 2000, 1000)
+        view = self.world.views["a"]
+        view.drawn.reset(self.clock.t, (2000, 1000))
+        player.target = (2400, 1000)
+        self.step(0.1)                                   # server moved ~20 units
+        self.world.build_update("a")                     # the client starts easing toward it
+        drawn = view.drawn.at(self.clock.t)
+        self.assertLess(drawn[0], player.entity.x)
+        # the cursor sits 30 units right of the drawn animal: the target is 30 units right of the real one
+        self.world.set_target("a", drawn[0] + 30, drawn[1] - 12)
+        self.assertAlmostEqual(player.target[0], player.entity.x + 30)
+        self.assertAlmostEqual(player.target[1], player.entity.y - 12)
+        self.world.set_target("a", drawn[0] + 3, drawn[1] + 2)     # inside the dead zone: hold still
+        self.assertEqual(player.target, (player.entity.x, player.entity.y))
+
+    def test_cursor_on_the_drawn_animal_stops_it(self):
+        player = self.spawn("a", "Still", 2000, 1000)
+        self.world.views["a"].drawn.reset(self.clock.t, (2000, 1000))
+        player.target = (2300, 1000)
+        for _ in range(5):
+            self.step(0.1)
+            self.world.build_update("a")
+        drawn = self.world.views["a"].drawn.at(self.clock.t)
+        self.world.set_target("a", *drawn)
+        x = player.entity.x
+        self.step(0.1, 5)
+        self.assertAlmostEqual(player.entity.x, x, places=3)
+
+    def test_ease_model_matches_the_client_formula(self):
+        from services.game_world import DrawnModel
+        m = DrawnModel()
+        m.reset(0.0, (0, 0))
+        m.sent(0.0, (175, 0))
+        self.assertAlmostEqual(m.at(0.1)[0], 100)        # 0.1 / 0.175 of the way
+        m.sent(0.1, (275, 0))                            # restarts from where it is drawn now
+        self.assertAlmostEqual(m.at(0.1)[0], 100)
+        self.assertAlmostEqual(m.at(0.275)[0], 275)
+
+
 class TeamTests(unittest.TestCase):
     def test_teammates_do_not_eat_each_other_and_team_id_is_sent(self):
         clock = Clock()

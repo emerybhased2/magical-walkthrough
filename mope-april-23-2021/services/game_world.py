@@ -98,12 +98,41 @@ class Player:
     hole_id: int = 0
 
 
+# The client eases its camera and every object from where it is drawn now to the newest server value over
+# 0.175 s (_0x3d12fe L4647 for the camera, _0x3ffebd L2124 for objects; both restart on each world update).
+CLIENT_EASE_SECONDS = 0.175
+
+
+@dataclass
+class DrawnModel:
+    """Where the client draws (and centres its camera on) the player's own animal, replayed server side.
+
+    The client turns the cursor into a world point relative to that drawn position (_0x3f2406, L28981),
+    so steering must start from it, not from the server position that is up to 0.175 s ahead."""
+    start: tuple = (0.0, 0.0)
+    target: tuple = (0.0, 0.0)
+    t0: float = 0.0
+
+    def at(self, t: float) -> tuple[float, float]:
+        f = min(1.0, max(0.0, (t - self.t0) / CLIENT_EASE_SECONDS))
+        return (self.start[0] + f * (self.target[0] - self.start[0]),
+                self.start[1] + f * (self.target[1] - self.start[1]))
+
+    def sent(self, t: float, camera: tuple[float, float]) -> None:
+        self.start, self.target, self.t0 = self.at(t), camera, t
+
+    def reset(self, t: float, camera: tuple[float, float]) -> None:
+        self.start = self.target = camera
+        self.t0 = t
+
+
 @dataclass
 class View:
     """What one client currently has on screen: id -> state last sent."""
     known: dict = field(default_factory=dict)
     width: float = 1280
     height: float = 800
+    drawn: DrawnModel = field(default_factory=DrawnModel)
 
 
 DEFAULT_SURVIVAL = {
@@ -153,6 +182,9 @@ class World:
         # The client only colours teams in its Team game mode (mode 3, not reconstructed); teamID still
         # goes out on every animal (property 108).
         self.teams = int(game.get("teams", 0))
+        self.aim_compensation = bool(game.get("aim_compensation", True))
+        self.aim_latency = float(game.get("aim_latency_s", 0.0))
+        self.aim_dead_zone = float(game.get("aim_dead_zone", 0.5))   # fraction of the animal's radius
         self.terrain_config = game.get("terrain") or {}
         pumpkins = game.get("pumpkins", {})
         self.pumpkin_count = int(pumpkins.get("count", 0))
@@ -333,6 +365,7 @@ class World:
             ent.team = player.team
         self.players[conn_key] = player
         self.views[conn_key] = View(width=canvas[0] or 1280, height=canvas[1] or 800)
+        self.views[conn_key].drawn.reset(self.clock(), (x, y))      # S->C 17 sets the camera without easing
         return player
 
     def remove_player(self, conn_key) -> None:
@@ -350,9 +383,20 @@ class World:
             view.width, view.height = min(width, 8192), min(height, 8192)
 
     def set_target(self, conn_key, x: float, y: float) -> None:
+        """C->S 5: the cursor's world point, measured by the client from its drawn animal. The server keeps
+        the same on-screen offset from the animal's real position, so it heads exactly where the cursor is
+        on screen and stops under it (aim_latency_s shifts the replay back for a remote backend's round trip)."""
         player = self.players.get(conn_key)
-        if player is not None:
-            player.target = (min(max(x, 0), self.width), min(max(y, 0), self.height))
+        view = self.views.get(conn_key)
+        if player is None:
+            return
+        if view is not None and self.aim_compensation:
+            drawn = view.drawn.at(self.clock() - self.aim_latency)
+            ox, oy = x - drawn[0], y - drawn[1]
+            if math.hypot(ox, oy) < self.aim_dead_zone * player.entity.rad:
+                ox = oy = 0.0       # cursor on the animal's own body: hold still (and keep facing)
+            x, y = player.entity.x + ox, player.entity.y + oy
+        player.target = (min(max(x, 0), self.width), min(max(y, 0), self.height))
 
     def edible_object_types(self) -> list[int]:
         types = {self.food_type, OT_BUSH} | {t for v in self.biome_food.values() for t in v}
@@ -676,6 +720,7 @@ class World:
         for eid in [k for k in view.known if k not in visible]:
             del view.known[eid]
             removals.append((eid, killers.get(eid)))
+        view.drawn.sent(self.clock(), (cx, cy))
         return gp.msg_world_update((cx, cy), self.zoom, True, new_objects, updates, removals,
                                    xp=player.xp, water=int(round(player.water)),
                                    abilities=self.ability_header(player), hiding_hole=player.hole_id,
