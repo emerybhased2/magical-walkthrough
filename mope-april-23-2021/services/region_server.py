@@ -188,7 +188,8 @@ class RegionServer:
             if not conn.notified:
                 conn.notified = True
                 await conn.ws.send(common.msg_notification(
-                    f"Local region {self.region['name']}: early gameplay - eat food to evolve (Phase 5)."))
+                    f"Local region {self.region['name']}: eat, drink at lakes, evolve - and watch out for "
+                    f"red-circled animals! W ability, click to boost, Enter to chat."))
             if conn.ws not in self.world.players:
                 await self._spawn(conn, play)
             return False
@@ -198,6 +199,28 @@ class RegionServer:
             except ValueError:
                 return False
             self.world.resize(conn.ws, width, height)
+            return False
+        if opcode == gp.OP_CHAT:
+            try:
+                text = gp.parse_chat(data)
+            except ValueError:
+                return False
+            if self.world.chat(conn.ws, text):
+                self.log.info("session=%s chat: %r", conn.session_id, text[:80])
+            return False
+        if opcode in (gp.OP_ABIL_W_KEY, gp.OP_ABIL_S_KEY):
+            self.world.use_ability(conn.ws, "w" if opcode == gp.OP_ABIL_W_KEY else "s", gp.parse_key(data))
+            return False
+        if opcode == gp.OP_UPGRADE_MENU:
+            try:
+                index = gp.parse_upgrade_choice(data)
+            except ValueError:
+                return False
+            if self.world.choose_upgrade(conn.ws, index):
+                self.log.info("session=%s chose upgrade %d", conn.session_id, index)
+            return False
+        if opcode == gp.OP_BOOST_KEY:
+            self.world.set_boost(conn.ws, gp.parse_key(data))
             return False
         if opcode == gp.OP_INPUT_POS:
             try:
@@ -223,47 +246,64 @@ class RegionServer:
         player = self.world.spawn_player(conn.ws, play["nickname"], canvas)
         ent = player.entity
         await conn.ws.send(gp.msg_game_size(self.world.width, self.world.height, ent.x, ent.y, self.world.zoom))
-        await conn.ws.send(gp.msg_minimap(self.world.width, self.world.height))
-        await conn.ws.send(self._animal_msg(player, change_kind=2))
-        player.announce_animal = False
+        await conn.ws.send(gp.msg_minimap(self.world.width, self.world.height, groups=self.world.minimap_groups()))
+        await conn.ws.send(self.world.animal_message(player))
         await conn.ws.send(gp.msg_alive())
+        await conn.ws.send(gp.msg_player_count(len(self.world.players), 1 / self.tick_seconds))
         self.log.info("session=%s spawned as animal type %d id=%d at (%.0f, %.0f)", conn.session_id,
                       player.animal_type, ent.id, ent.x, ent.y)
 
-    def _animal_msg(self, player, change_kind: int) -> bytes:
-        return gp.msg_your_animal(player.animal_type, player.entity.id, change_kind=change_kind,
-                                  value=self.world.next_xp(player),
-                                  edible_objects=self.world.edible_object_types())
+    async def _send(self, ws, data: bytes) -> bool:
+        try:
+            await ws.send(data)
+            return True
+        except ConnectionClosed:
+            return False
 
     async def tick_loop(self):
         last = time.monotonic()
+        ticks = 0
         while not self.stopping:
             await asyncio.sleep(self.tick_seconds)
             now = time.monotonic()
             self.world.tick(min(now - last, 0.5))
             last = now
-            for ws, player in list(self.world.players.items()):
+            ticks += 1
+            leaderboard = ticks % max(1, int(round(1.0 / self.tick_seconds))) == 0
+            count = ticks % max(1, int(round(5.0 / self.tick_seconds))) == 0
+            for ws in list(self.connections):
+                for data in self.world.take_outbox(ws):
+                    if data[0] == gp.OP_DEATH:
+                        self.log.info("session=%s died (reason %d)", self.connections[ws].session_id
+                                      if ws in self.connections else "?", data[1])
+                    await self._send(ws, data)
+                player = self.world.players.get(ws)
+                if player is None:
+                    continue
                 if player.announce_animal:
-                    player.announce_animal = False
                     self.log.info("player %s evolved to animal type %d (xp %d)", player.entity.nick or "?",
                                   player.animal_type, player.xp)
-                    try:
-                        await ws.send(self._animal_msg(player, change_kind=1))
-                    except ConnectionClosed:
+                    if not await self._send(ws, self.world.animal_message(player)):
                         continue
                 update = self.world.build_update(ws)
-                if update is None:
-                    continue
-                try:
-                    await ws.send(update)
-                except ConnectionClosed:
-                    pass
+                if update is not None:
+                    await self._send(ws, update)
+                if leaderboard:
+                    board = self.world.leaderboard_for(ws)
+                    if board:
+                        await self._send(ws, board)
+                if count:
+                    await self._send(ws, gp.msg_player_count(len(self.world.players), 1 / self.tick_seconds))
             self.world.end_tick()
 
     # -- master registration -----------------------------------------------------
     def _payload(self) -> dict:
+        ranked = sorted(self.world.players.values(), key=lambda p: -p.xp)[:10]
+        top = [{"nick": p.entity.nick or "mope.io", "animal": p.animal_type, "xp": p.xp, "biome": p.biome}
+               for p in ranked]
         return {"id": self.region["id"], "port": int(self.region["port"]), "pid": os.getpid(),
-                "version": VERSION, "players": self.players, "sessions": len(self.resumable) + self.players}
+                "version": VERSION, "players": self.players, "sessions": len(self.resumable) + self.players,
+                "alive": len(self.world.players), "top": top}
 
     async def _call_master(self, path: str, payload: dict) -> bool:
         url = common.master_url(self.config) + path

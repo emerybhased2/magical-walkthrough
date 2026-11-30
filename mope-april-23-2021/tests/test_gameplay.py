@@ -172,6 +172,7 @@ class WorldTests(unittest.TestCase):
     def test_movement_speed_and_clamp(self):
         player = self.world.spawn_player("a", "Pip", (1280, 800))
         player.entity.x, player.entity.y = 500, 500
+        self.world.views["a"].drawn.reset(0, (500, 500))           # the client draws it there too
         self.world.entities = {player.entity.id: player.entity}      # no food in the way
         self.world.set_target("a", 900, 500)
         self.world.tick(0.5)

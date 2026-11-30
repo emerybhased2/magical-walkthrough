@@ -44,6 +44,22 @@ from services import common  # noqa: E402
 VERSION = "1.0.0"
 
 
+def sanitize_top(rows) -> list[dict]:
+    """A region's top players from its heartbeat (admin page): at most 10 plain rows."""
+    out = []
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict):
+            continue
+        try:
+            out.append({"nick": str(row.get("nick", ""))[:15], "animal": int(row.get("animal", 0)),
+                        "xp": max(0, int(row.get("xp", 0))), "biome": str(row.get("biome", ""))[:10]})
+        except (TypeError, ValueError):
+            continue
+        if len(out) == 10:
+            break
+    return out
+
+
 class Registry:
     def __init__(self, config: dict, log):
         self.config = config
@@ -60,7 +76,7 @@ class Registry:
                 "url": common.region_public_url(config, region),
                 "original_url": region.get("original_url"), "origin": region.get("origin", "unspecified"),
                 "registered": False, "deregistered": False, "pid": None, "version": None,
-                "players": 0, "sessions": 0, "registered_at": None, "last_heartbeat": None,
+                "players": 0, "sessions": 0, "alive": 0, "top": [], "registered_at": None, "last_heartbeat": None,
                 "registrations": 0,
             }
 
@@ -94,6 +110,8 @@ class Registry:
             if heartbeat:
                 entry["players"] = max(0, int(payload.get("players", 0)))
                 entry["sessions"] = max(0, int(payload.get("sessions", 0)))
+                entry["alive"] = max(0, int(payload.get("alive", 0) or 0))
+                entry["top"] = sanitize_top(payload.get("top"))
             now_status = self.status_of(entry, now)
         if was != now_status:
             self.log.info("region %s: %s -> %s (pid %s)", region_id, was, now_status, entry["pid"])
@@ -106,7 +124,7 @@ class Registry:
             entry = self.regions.get(region_id)
             if entry is None:
                 return 404, {"error": f"unknown region id {region_id!r}"}
-            entry.update(deregistered=True, players=0, sessions=0)
+            entry.update(deregistered=True, players=0, sessions=0, alive=0, top=[])
         self.log.info("region %s deregistered (%s)", region_id, payload.get("reason", "no reason given"))
         return 200, {"ok": True, "status": "offline"}
 
@@ -120,7 +138,7 @@ class Registry:
                 item["seconds_since_heartbeat"] = round(now - entry["last_heartbeat"], 2) \
                     if entry["last_heartbeat"] else None
                 if item["status"] != "online":
-                    item["players"] = 0
+                    item["players"], item["alive"], item["top"] = 0, 0, []
                 out.append(item)
             return out
 

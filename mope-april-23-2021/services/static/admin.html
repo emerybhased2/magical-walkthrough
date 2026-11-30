@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local Stack Admin</title>
+<style>
+  :root { --bg: #f6f7f4; --panel: #ffffff; --ink: #1d2320; --muted: #66706a; --line: #dde2dc;
+          --ok: #1f8a4c; --off: #b4472f; --idle: #8a8f8c; --accent: #2f6f9f; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #141816; --panel: #1c211e; --ink: #e6ebe7; --muted: #9aa49e; --line: #2c3430;
+            --ok: #4cc27f; --off: #e07a62; --idle: #7c837f; --accent: #6fb0e0; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, sans-serif; }
+  header { padding: 20px 16px 8px; max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--muted); }
+  main { max-width: 1100px; margin: 0 auto; padding: 8px 16px 32px; }
+  .totals { display: flex; gap: 12px; flex-wrap: wrap; margin: 12px 0 16px; }
+  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; min-width: 130px; }
+  .tile b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .tile span { color: var(--muted); font-size: 12px; }
+  .wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  td.num { font-variant-numeric: tabular-nums; text-align: right; }
+  tr:last-child td { border-bottom: 0; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .online { background: var(--ok); } .offline { background: var(--off); } .other { background: var(--idle); }
+  .top { color: var(--muted); font-size: 12px; }
+  .top em { color: var(--ink); font-style: normal; }
+  .err { color: var(--off); margin-top: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Local stack admin</h1>
+  <div class="sub">Regions, players and leaders, refreshed every 3 seconds. Only reachable from this computer.</div>
+</header>
+<main>
+  <div class="totals">
+    <div class="tile"><b id="t-online">–</b><span>regions online</span></div>
+    <div class="tile"><b id="t-conn">–</b><span>connected</span></div>
+    <div class="tile"><b id="t-alive">–</b><span>playing now</span></div>
+    <div class="tile"><b id="t-best">–</b><span>best XP</span></div>
+  </div>
+  <div class="wrap">
+    <table>
+      <thead><tr><th>Region</th><th>Status</th><th class="num">Connected</th><th class="num">Playing</th>
+        <th class="num">Heartbeat</th><th>Leaders</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="6">Loading…</td></tr></tbody>
+    </table>
+  </div>
+  <div class="err" id="err"></div>
+</main>
+<script>
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+async function refresh() {
+  try {
+    const r = await fetch('/__local/admin.json', {cache: 'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json();
+    const names = data.animals || {};
+    let online = 0, conn = 0, alive = 0, best = 0;
+    const rows = data.regions.map(g => {
+      const ok = g.status === 'online';
+      online += ok ? 1 : 0; conn += g.players || 0; alive += g.alive || 0;
+      const top = (g.top || []).slice(0, 5).map(t => {
+        best = Math.max(best, t.xp);
+        return `<em>${esc(t.nick)}</em> ${esc(names[t.animal] || 'animal ' + t.animal)} ${t.xp} xp`;
+      }).join(' · ');
+      const cls = ok ? 'online' : (g.status === 'offline' ? 'offline' : 'other');
+      return `<tr><td>${esc(g.name)}<div class="top">${esc(g.region)} · ${esc(g.id)}</div></td>` +
+        `<td><span class="dot ${cls}"></span>${esc(g.status)}</td>` +
+        `<td class="num">${g.players || 0}</td><td class="num">${g.alive || 0}</td>` +
+        `<td class="num">${g.seconds_since_heartbeat == null ? '–' : g.seconds_since_heartbeat + ' s'}</td>` +
+        `<td class="top">${top || '–'}</td></tr>`;
+    });
+    document.getElementById('rows').innerHTML = rows.join('') || '<tr><td colspan="6">No regions</td></tr>';
+    document.getElementById('t-online').textContent = online + ' / ' + data.regions.length;
+    document.getElementById('t-conn').textContent = conn;
+    document.getElementById('t-alive').textContent = alive;
+    document.getElementById('t-best').textContent = best;
+    document.getElementById('err').textContent = '';
+  } catch (e) {
+    document.getElementById('err').textContent = 'Could not reach the master: ' + e.message;
+  }
+}
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>
