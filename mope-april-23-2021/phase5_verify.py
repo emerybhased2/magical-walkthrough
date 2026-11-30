@@ -88,6 +88,12 @@ def steer_to_food(client: GameClient, food_type: int, seconds: float, until) -> 
     deadline = time.time() + seconds
     while time.time() < deadline:
         food = client.view.nearest(food_type)
+        if food is None:            # biomes grow several foods since Phase 7: any food the server lists as edible
+            edible = set(client.view.animal_messages[-1]["lists"][3]) if client.view.animal_messages else set()
+            me = client.view.me
+            foods = [o for o in client.view.objects.values() if o["otype"] in edible]
+            if me and foods:
+                food = min(foods, key=lambda o: (o["x"] - me["x"]) ** 2 + (o["y"] - me["y"]) ** 2)
         if food is not None:
             client.steer(food["x"], food["y"])
         if client.pump(0.12, until):
@@ -128,7 +134,8 @@ def protocol_checks(config: dict, region: dict, checks: Checks) -> None:
         a.pump(0.3)
         xp_after = a.view.header.get("xp", 0)
         checks.record("P3", "touching food removes it with the player as killer and raises the header XP",
-                      ate and xp_after >= xp_before + food_xp and 0 < (a.view.header.get("water") or 0) <= 100,
+                      # foods differ in XP since Phase 7 (gameplay.food_xp_by_type): any rise counts
+                      ate and xp_after > xp_before and 0 < (a.view.header.get("water") or 0) <= 100,
                       f"xp {xp_before} -> {xp_after}, water {a.view.header.get('water')}")
 
         if len(chain) > 1:
@@ -167,10 +174,11 @@ def protocol_checks(config: dict, region: dict, checks: Checks) -> None:
         checks.record("P5", "two players see each other (with nicknames); a leaving player disappears",
                       seen and names == ("VerifyB", "VerifyA") and gone, f"A sees {names[0]!r}, B sees {names[1]!r}, "
                       f"A removed for B: {gone}")
+        b.pump(2.5)                     # B joined late; give it a fair number of frames to decode
         errors = a.errors + b.errors
         checks.record("P6", "every S->C frame decodes with the client's reader layouts",
                       not errors and a.frames > 20 and b.frames > 20,
-                      f"{a.frames + b.frames} frames" + (f"; {errors[:2]}" if errors else ""))
+                      f"{a.frames + b.frames} frames (A {a.frames}, B {b.frames})" + (f"; {errors[:2]}" if errors else ""))
     finally:
         for client in (a, b):
             if client is not None:

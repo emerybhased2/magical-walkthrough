@@ -264,11 +264,11 @@ def run(config: dict, checks) -> None:
             if lake is not None:     # pinned in the lake (stun timer): the client's easing camera steers it out
                 region.call(lambda: (setattr(player.entity, "x", lake.x), setattr(player.entity, "y", lake.y),
                                      setattr(player, "stunned_until", world.clock() + 2.2)))
-            game.pump(2.0)
+            game.pump(4.0, lambda: (game.view.header.get("water") or 0) > 60)   # 30 %/s: about 2 s
             high = game.view.header.get("water")
             checks.record("G3", "water: LOW WATER at 25 % or less, drinking in a lake refills it (header 16)",
                           low is not None and low <= 25 and low_flag and high is not None and high > 60,
-                          f"water {low} (lowWat flag {low_flag}) -> {high} after 2 s in a lake")
+                          f"water {low} (lowWat flag {low_flag}) -> {high} in a lake")
 
             # G4 abilities
             before = len(game.view.recharges)
