@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-28T22:41:55Z",
+ "generated_at": "2026-11-30T01:04:00Z",
  "source": "phase5/data/gameplay_evidence.json",
  "objects": {
   "1": {
@@ -118,24 +118,39 @@
     ],
     "59": [
      [
-      "UInt8",
-      "this.specType",
+      "UInt32",
+      "$id",
+      0
+     ],
+     [
+      "UInt16",
+      "$rad4",
+      0
+     ],
+     [
+      "UInt16",
+      "$x4",
+      0
+     ],
+     [
+      "UInt16",
+      "$y4",
       0
      ],
      [
       "UInt8",
-      "this.specType2",
+      "this.hasTimer",
       0
      ],
      [
       "UInt8",
-      "this.skinThemeID",
+      "this.isGreenTarget",
       0
      ],
      [
-      "UInt8",
-      "this.mopeSeasonID",
-      0
+      "String",
+      "this.targetText",
+      ""
      ]
     ],
     "62": [
@@ -486,6 +501,9 @@
       0
      ]
     ]
+   },
+   "replace": {
+    "59": true
    }
   },
   "15": {
@@ -600,8 +618,67 @@
    "subtypes": {}
   },
   "40": {
-   "default": [],
-   "subtypes": {}
+   "default": [
+    [
+     "UInt32",
+     "$id",
+     0
+    ],
+    [
+     "UInt16",
+     "$x4",
+     0
+    ],
+    [
+     "UInt16",
+     "$y4",
+     0
+    ],
+    [
+     "UInt16",
+     "this.rectW",
+     200
+    ],
+    [
+     "UInt16",
+     "this.rectH",
+     200
+    ],
+    [
+     "UInt8",
+     "$biome",
+     0
+    ],
+    [
+     "UInt16",
+     "this.clientBatchDrawID",
+     40
+    ],
+    [
+     "UInt8",
+     "this.specType",
+     0
+    ],
+    [
+     "UInt16",
+     "this.riverStreamHeight",
+     0
+    ],
+    [
+     "UInt8",
+     "this.isFloatingRiver",
+     0
+    ],
+    [
+     "UInt16",
+     "this.riverSize",
+     1000
+    ]
+   ],
+   "subtypes": {},
+   "replace": {
+    "default": true
+   }
   },
   "42": {
    "default": [
@@ -829,6 +906,16 @@
      "UInt8",
      "this.stoneIncentive",
      0
+    ],
+    [
+     "UInt8",
+     "this.teamID",
+     0
+    ],
+    [
+     "Pad",
+     "",
+     4
     ]
    ],
    "subtypes": {}
@@ -994,7 +1081,13 @@
    "subtypes": {}
   },
   "106": {
-   "default": [],
+   "default": [
+    [
+     "Pad",
+     "",
+     6
+    ]
+   ],
    "subtypes": {}
   },
   "107": {
@@ -1033,9 +1126,14 @@
      0
     ],
     [
-     "UInt8",
-     "this.webState",
+     "UInt16",
+     "this.curRad",
      0
+    ],
+    [
+     "Pad",
+     "",
+     8
     ]
    ],
    "subtypes": {}
@@ -1048,9 +1146,14 @@
      0
     ],
     [
-     "UInt8",
-     "this.webState",
+     "UInt16",
+     "this.curRad",
      0
+    ],
+    [
+     "Pad",
+     "",
+     8
     ]
    ],
    "subtypes": {}
@@ -1126,9 +1229,36 @@
    "default": [],
    "subtypes": {
     "1": [],
-    "2": [],
+    "2": [
+     [
+      "UInt32",
+      "base1_nx",
+      0
+     ],
+     [
+      "UInt32",
+      "base1_ny",
+      0
+     ],
+     [
+      "UInt32",
+      "base2_nx",
+      0
+     ],
+     [
+      "UInt32",
+      "base2_ny",
+      0
+     ]
+    ],
     "4": [],
-    "5": []
+    "5": [
+     [
+      "UInt32",
+      "n_strech",
+      0
+     ]
+    ]
    }
   },
   "129": {
@@ -1141,7 +1271,7 @@
     [
      "String",
      "_0x9ab38d",
-     ""
+     "{\"label\":\"\",\"value\":0,\"color\":\"#FFFFFF\",\"opacity\":100,\"hoverStroke\":\"\",\"btnStroke\":\"\",\"enabled\":1,\"hotkey\":\"\"}"
     ]
    ],
    "subtypes": {}
@@ -1166,6 +1296,11 @@
     [
      "BitGroup",
      "_0x3e3292",
+     []
+    ],
+    [
+     "UInt8",
+     "_0x440332",
      0
     ]
    ],
@@ -1360,6 +1495,11 @@
      "UInt32",
      "this.playerID",
      0
+    ],
+    [
+     "Pad",
+     "",
+     2
     ]
    ],
    "subtypes": {}
@@ -1369,7 +1509,18 @@
    "subtypes": {}
   },
   "154": {
-   "default": [],
+   "default": [
+    [
+     "UInt8",
+     "this.hasImpact",
+     0
+    ],
+    [
+     "UInt16",
+     "this.shadowDistance",
+     0
+    ]
+   ],
    "subtypes": {}
   },
   "155": {
@@ -1581,7 +1732,13 @@
   "73": [],
   "74": [],
   "75": [],
-  "76": [],
+  "76": [
+   [
+    "Pad",
+    "",
+    1
+   ]
+  ],
   "77": [
    [
     "UInt8",
@@ -1600,7 +1757,13 @@
   "86": [],
   "87": [],
   "88": [],
-  "89": [],
+  "89": [
+   [
+    "Pad",
+    "",
+    1
+   ]
+  ],
   "90": [],
   "91": [],
   "92": [],
@@ -1637,7 +1800,13 @@
    ]
   ],
   "97": [],
-  "98": [],
+  "98": [
+   [
+    "Pad",
+    "",
+    1
+   ]
+  ],
   "99": [],
   "100": [],
   "101": [
@@ -1688,6 +1857,11 @@
     "UInt16",
     "this.curRad",
     0
+   ],
+   [
+    "Pad",
+    "",
+    16
    ]
   ],
   "105": [],
@@ -1702,16 +1876,5 @@
   "114": [],
   "121": []
  },
- "unresolved": [
-  "animal:76 _0x8c0531: ['this.customUpdatedProperty']",
-  "animal:89 _0x26f276: ['this.customUpdatedProperty']",
-  "animal:98 _0x1ff28a: ['this.customUpdatedProperty']",
-  "animal:103 _0x3a9446: ['this.readInfo']",
-  "object:78 _0x54eee1: ['this.readUpdatedProperty', 'this.readUpdatedProperty', 'this.readUpdatedProperty', 'this.readUpdatedProperty']",
-  "object:106 _0x4fedbe: ['this.readUpdatedProperty', 'this.readUpdatedProperty', 'this.readUpdatedProperty']",
-  "object:128:2 _0x40e1f7: ['this.readBaseData']",
-  "object:128:5 _0x1a4a75: ['this.readBaseData']",
-  "object:152 _0x23f0f: ['this.readUpdatedProperty', 'this.readUpdatedProperty']",
-  "object:154 _0xc8112f: ['this.readUpdatedProperty', 'this.readUpdatedProperty']"
- ]
+ "unresolved": []
 }

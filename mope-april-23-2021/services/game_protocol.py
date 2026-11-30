@@ -182,6 +182,15 @@ def object_layout(otype: int, subtype: int = 0) -> list:
     return slot.get("default", [])
 
 
+def replaces_appear(otype: int, subtype: int = 0) -> bool:
+    """True when the class reads the whole appear message itself (river current 40, target 14:59)."""
+    slot = layouts()["objects"].get(str(otype)) or {}
+    replace = slot.get("replace", {})
+    if otype in CUSTOM_SUBTYPE_OTYPES and str(subtype) in slot.get("subtypes", {}):
+        return bool(replace.get(str(subtype)))
+    return bool(replace.get("default"))
+
+
 def animal_layout(animal_type: int) -> list:
     return layouts()["animals"].get(str(animal_type), [])
 
@@ -242,6 +251,12 @@ def encode_new_object(obj) -> bytes:
     w = PacketWriter().u16(obj.otype)
     if obj.otype in CUSTOM_SUBTYPE_OTYPES:
         w.u16(obj.subtype)
+    if replaces_appear(obj.otype, obj.subtype):
+        values = _fields(obj)
+        values.update({"$id": obj.id, "$x4": _u16(obj.x * 4), "$y4": _u16(obj.y * 4), "$rad4": _u16(obj.rad * 4),
+                       "$biome": obj.biome})
+        write_fields(w, object_layout(obj.otype, obj.subtype), values)
+        return w.bytes()
     w.u32(obj.id).u32(int(round(obj.rad * 4))).u16(_u16(obj.x * 4)).u16(_u16(obj.y * 4)).u8(obj.biome)
     season = getattr(obj, "season", 1)
     if obj.otype != OTYPE_ANIMAL:
@@ -363,6 +378,11 @@ def decode_your_animal(data: bytes) -> dict:
 def _decode_new_object(r: PacketReader) -> dict:
     obj = {"otype": r.u16()}
     obj["subtype"] = r.u16() if obj["otype"] in CUSTOM_SUBTYPE_OTYPES else 0
+    if replaces_appear(obj["otype"], obj["subtype"]):
+        fields = read_fields(r, object_layout(obj["otype"], obj["subtype"]))
+        obj.update(id=fields.pop("$id"), x=fields.pop("$x4", 0) / 4, y=fields.pop("$y4", 0) / 4,
+                   rad=fields.pop("$rad4", 0) / 4, biome=fields.pop("$biome", 0), fields=fields)
+        return obj
     obj.update(id=r.u32(), rad=r.u32() / 4, x=r.u16() / 4, y=r.u16() / 4, biome=r.u8())
     if obj["otype"] != OTYPE_ANIMAL:
         obj["season"] = r.u8()

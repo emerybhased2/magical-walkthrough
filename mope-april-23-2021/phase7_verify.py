@@ -161,8 +161,10 @@ def conformance(game: Game, cases: list[tuple[str, Obj]], next_id) -> list[str]:
             problems.append(f"object type {o.get('oType')}")
         if s.get("oType") != SENTINEL_TYPE or abs((s.get("x") or 0) - sentinel.x) > 0.01:
             problems.append("sentinel misread")
-        if len(game.errors) > before:
-            problems.append("page error: " + game.errors[-1][1][:120])
+        fresh = [e for _, e in game.errors[before:] if not any(a in e for a in AUDIO_ERRORS)
+                 and "drawImage" not in e]       # drawing (and missing images) is R3's job; R1 judges parsing
+        if fresh:
+            problems.append("page error: " + fresh[-1][:120])
         if problems:
             failures.append(f"{label}: {', '.join(problems)}")
         game.deliver(frame_for(game, removals=[(obj.id, None), (sentinel.id, None)]))
@@ -181,7 +183,6 @@ def measure(game: Game, otype: int, subtype: int, animal: bool, next_id, limit: 
         sentinel = Obj(next_id(), SENTINEL_TYPE, me["x"] + 37.25, me["y"] + 11.5, 9)
         body = gp.encode_new_object(obj)
         layout = gp.animal_layout(subtype) if animal else gp.object_layout(otype, subtype)
-        base = body[:len(body) - len(gp.PacketWriter().bytes()) - sum(0 for _ in layout)]
         # strip the layout's own bytes and append k zero bytes instead
         w = gp.PacketWriter()
         gp.write_fields(w, layout, {})
@@ -219,7 +220,7 @@ def layout_cases(next_id, me) -> tuple[list, list]:
     return objects, animals
 
 
-def render_pass(game: Game, cases: list[tuple[str, Obj]], shot: Path) -> list[str]:
+def render_pass(game: Game, cases: list[tuple[str, Obj]], shot: Path) -> tuple[list[str], list[str]]:
     me = game.me()
     cols = max(1, int(math.sqrt(len(cases))) + 1)
     objs = []
@@ -232,9 +233,11 @@ def render_pass(game: Game, cases: list[tuple[str, Obj]], shot: Path) -> list[st
     game.pump(2.0)
     game.page.screenshot(path=str(shot))
     errors = [e for _, e in game.errors[before:] if not any(a in e for a in AUDIO_ERRORS)]
+    seen = game.objects([o.id for o in objs])
+    missing = [label for label, o in cases if (seen.get(str(o.id)) or {}).get("oType") != o.otype]
     game.deliver(frame_for(game, removals=[(o.id, None) for o in objs]))
     game.pump(0.2)
-    return errors
+    return errors, missing
 
 
 def reader_checks(config: dict, checks: Checks, do_measure: bool) -> None:
@@ -248,32 +251,45 @@ def reader_checks(config: dict, checks: Checks, do_measure: bool) -> None:
             return
         me = game.me()
         objects, animals = layout_cases(next_id, me)
-        if do_measure:
-            data = gp.layouts()
-            print("measuring zero-tail lengths ...")
-            for label, obj in objects + animals:
-                animal = obj.otype == gp.OTYPE_ANIMAL
-                layout = gp.animal_layout(obj.subtype) if animal else gp.object_layout(obj.otype, obj.subtype)
-                w = gp.PacketWriter()
-                gp.write_fields(w, layout, {})
-                k = measure(game, obj.otype, obj.subtype, animal, next_id)
-                if k != len(w.bytes()):
-                    print(f"  {label}: layout {len(w.bytes())} bytes, client consumes {k}")
-            del data
         failures = conformance(game, objects, next_id)
+        object_failures = failures
         checks.record("R1", f"every object class parses its appear layout ({len(objects)} classes)", not failures,
                       "all exact" if not failures else f"{len(failures)} failed: {failures[:6]}")
         failures = conformance(game, animals, next_id)
         checks.record("R2", f"every animal class parses its appear layout ({len(animals)} classes)", not failures,
                       "all exact" if not failures else f"{len(failures)} failed: {failures[:6]}")
+        for line in object_failures + failures:
+            print("   ", line)
+        if do_measure:
+            print("measuring the failed classes (zero tail the client consumes exactly):")
+            failed = {line.split(":")[0] if line.count(":") < 2 or not line.split(":")[1].isdigit()
+                      else ":".join(line.split(":")[:2]) for line in object_failures + failures}
+            for label, obj in objects + animals:
+                if label not in failed:
+                    continue
+                animal = obj.otype == gp.OTYPE_ANIMAL
+                layout = gp.animal_layout(obj.subtype) if animal else gp.object_layout(obj.otype, obj.subtype)
+                w = gp.PacketWriter()
+                gp.write_fields(w, layout, {})
+                print(f"    {label}: layout {len(w.bytes())} bytes, client consumes "
+                      f"{measure(game, obj.otype, obj.subtype, animal, next_id)}")
+        game.close()
+        # R3 in a fresh page: the 175-class pass leaves UI objects (option buttons, arena state) behind
+        game = Game(p, config, nick="Painter")
+        if not game.start():
+            checks.record("R3", "the real client did not get in game", False, f"errors {game.errors[:2]}")
+            game.close()
+            return
         objects, animals = layout_cases(next_id, game.me())
         table = {a["id"] for a in json.loads((PROJECT / "phase5" / "data" / "gameplay_evidence.json")
                                              .read_text(encoding="utf-8"))["animals"]}
-        errors = render_pass(game, [c for c in objects if ":" not in c[0]], OUT_DIR / "objects.png")
-        errors += render_pass(game, [c for c in animals if c[1].subtype in table], OUT_DIR / "animals.png")
+        errors, missing = render_pass(game, [c for c in animals if c[1].subtype in table], OUT_DIR / "animals.png")
+        more, gone = render_pass(game, [c for c in objects if ":" not in c[0]], OUT_DIR / "objects.png")
+        errors, missing = errors + more, missing + gone
         checks.record("R3", "every object type and every table animal draws for 2 s without page errors",
-                      not errors, "no page errors; screenshots working/phase7/objects.png, animals.png"
-                      if not errors else f"{len(errors)} errors: {errors[:3]}")
+                      not errors and not missing,
+                      "all present, no page errors; screenshots working/phase7/objects.png, animals.png"
+                      if not errors and not missing else f"{len(errors)} errors: {errors[:3]}; missing {missing[:6]}")
         game.close()
 
 

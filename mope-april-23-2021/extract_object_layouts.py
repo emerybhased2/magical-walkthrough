@@ -38,12 +38,53 @@ NESTED_OK = ("superClass.prototype.readCustomData_onNewlyVisi",)
 
 # Hand-checked layouts for classes whose readers call helpers the ledger does not follow.
 # Line numbers refer to the readable rebuild of the 2025-12-10 client.js.
+OPTION_JSON = ('{"label":"","value":0,"color":"#FFFFFF","opacity":100,"hoverStroke":"","btnStroke":"",'
+               '"enabled":1,"hotkey":""}')
 OVERRIDES: dict[str, list] = {
-    # Ice Monster (animal 72): readCrystalsInfo (L17560) = UInt8 crystal count, then 3 x Int16 + ... each
+    # Ice Monster (animal 72): readCrystalsInfo (L17560) = UInt8 crystal count, then per crystal Int16s
     "animal:72": [["UInt8", "crystalCount", 0]],
-    # Spider webs 114 / 115 (L26185, L26215): UInt16 startRad x100, then readInfo
-    "object:114": [["UInt16", "this.startRad", 0], ["UInt8", "this.webState", 0]],
-    "object:115": [["UInt16", "this.startRad", 0], ["UInt8", "this.webState", 0]],
+    # Spider webs 114 / 115: UInt16 startRad x100, then readInfo (L26189: UInt16 curRad x100, UInt16 x4,
+    # UInt16 y x4, ...); 12 bytes in all, measured by phase7_verify.py --measure
+    "object:114": [["UInt16", "this.startRad", 0], ["UInt16", "this.curRad", 0], ["Pad", "", 8]],
+    "object:115": [["UInt16", "this.startRad", 0], ["UInt16", "this.curRad", 0], ["Pad", "", 8]],
+    # 78 (L27624): UInt8 stoneIncentive + properties teamID, lastHurtByTeamID, ?, isDefended (UInt8 each),
+    # 6 bytes measured
+    "object:78": [["UInt8", "this.stoneIncentive", 0], ["UInt8", "this.teamID", 0], ["Pad", "", 4]],
+    # 106 (L28112): three properties, 6 bytes measured
+    "object:106": [["Pad", "", 6]],
+    # 128:2 (L24408): readBaseData = 4 x UInt32 /100 (16 bytes); 128:5 (L24472): UInt32 stretch /100
+    "object:128:2": [["UInt32", "base1_nx", 0], ["UInt32", "base1_ny", 0], ["UInt32", "base2_nx", 0],
+                     ["UInt32", "base2_ny", 0]],
+    "object:128:5": [["UInt32", "n_strech", 0]],
+    # 129 (L24249): UInt32 optionID, String JSON button description (JSON.parse runs on it)
+    "object:129": [["UInt32", "this.optionID", 0], ["String", "_0x9ab38d", OPTION_JSON]],
+    # 130 (L24309): String, String, UInt8, BitGroup (5 bools), UInt8 when the fifth bool is false
+    "object:130": [["String", "_0x1e7ad3", ""], ["String", "_0x36c12d", ""], ["UInt8", "_0x974095", 0],
+                   ["BitGroup", "_0x3e3292", []], ["UInt8", "_0x440332", 0]],
+    # 152 (L27494): UInt32 playerID (nick String only when > 0), then two properties: 6 bytes measured
+    "object:152": [["UInt32", "this.playerID", 0], ["Pad", "", 2]],
+    # 154 (L27670): property hasImpact UInt8, property shadowDistance UInt16 x10
+    "object:154": [["UInt8", "this.hasImpact", 0], ["UInt16", "this.shadowDistance", 0]],
+    # animals outside the table (76, 89, 98: one UInt8 property; 103 sleigh: 26 bytes measured)
+    "animal:76": [["Pad", "", 1]],
+    "animal:89": [["Pad", "", 1]],
+    "animal:98": [["Pad", "", 1]],
+    "animal:103": [["UInt32", "this.santaID", 0], ["UInt8", "this.rowNumber", 0], ["UInt8", "this.isRudolph", 0],
+                   ["UInt16", "this.startRad", 0], ["UInt16", "this.curRad", 0], ["Pad", "", 16]],
+}
+
+# Classes that replace worldUpd_readMsgNewlyVisible itself: after the type (and sub-type) the whole
+# appear message is theirs. $id / $x4 / $y4 / $rad4 / $biome are filled from the object.
+REPLACE: dict[str, list] = {
+    # river current 40 (L24011)
+    "object:40": [["UInt32", "$id", 0], ["UInt16", "$x4", 0], ["UInt16", "$y4", 0], ["UInt16", "this.rectW", 200],
+                  ["UInt16", "this.rectH", 200], ["UInt8", "$biome", 0], ["UInt16", "this.clientBatchDrawID", 40],
+                  ["UInt8", "this.specType", 0], ["UInt16", "this.riverStreamHeight", 0],
+                  ["UInt8", "this.isFloatingRiver", 0], ["UInt16", "this.riverSize", 1000]],
+    # 14:59 target marker (L27549): id, rad x4, x x4, y x4, hasTimer, isGreenTarget, targetText
+    "object:14:59": [["UInt32", "$id", 0], ["UInt16", "$rad4", 0], ["UInt16", "$x4", 0], ["UInt16", "$y4", 0],
+                     ["UInt8", "this.hasTimer", 0], ["UInt8", "this.isGreenTarget", 0],
+                     ["String", "this.targetText", ""]],
 }
 
 
@@ -100,6 +141,9 @@ def build(ledger: dict) -> dict:
         if key in OVERRIDES:
             fields, unresolved = OVERRIDES[key], []
         slot = objects.setdefault(str(otype), {"default": [], "subtypes": {}})
+        if key in REPLACE:
+            fields, unresolved = REPLACE[key], []
+            slot.setdefault("replace", {})["default" if subtype is None else str(subtype)] = True
         if subtype is None:
             slot["default"] = fields
         else:
