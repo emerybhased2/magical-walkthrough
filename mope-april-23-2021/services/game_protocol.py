@@ -62,6 +62,10 @@ OP_ABIL_W_KEY = 20      # C->S UInt8 pressed (W / right click)
 OP_BOOST_KEY = 21       # C->S UInt8 pressed (space / left click)
 OP_ABIL_RECHARGE = 25   # S->C (L4231): UInt8 slot (0 W, 1 S), UInt32 seconds x10
 OP_ABIL_S_KEY = 28      # C->S UInt8 pressed (S)
+OP_UPGRADE_MENU = 24    # S->C (class _0x44b67f.readUpgradeMenu, L2990): UInt8 isSpectator, UInt8 gameSession,
+                        #   UInt8 timeout s, UInt8 upgrade level, UInt8 n x (UInt8 season, UInt8 animal type,
+                        #   UInt8 biome, UInt8 species, UInt16 sub-species, UInt8 premium skin, UInt8 skin theme,
+                        #   UInt8 isBought, String shop item id or "null"); C->S 24: UInt8 choice index
 
 # Object update property ids (readUpdatedPropertyItem, L8325)
 PROP_POS = 1        # UInt16 x*4, UInt16 y*4
@@ -201,6 +205,39 @@ def msg_chat(object_id: int, text: str) -> bytes:
 
 def msg_ability_recharge(slot: int, seconds: float) -> bytes:
     return PacketWriter(OP_ABIL_RECHARGE).u8(slot).u32(int(round(seconds * 10))).bytes()
+
+
+def msg_upgrade_menu(choices: list[dict], timeout: int, level: int, spectator: bool = False,
+                     session: int = 0) -> bytes:
+    """S->C 24. Every choice is sent as bought with no shop item, so a click is answered at once
+    (the client opens the shop for unbought items, L1890)."""
+    w = PacketWriter(OP_UPGRADE_MENU).u8(1 if spectator else 0).u8(session).u8(max(0, min(255, timeout)))
+    w.u8(level & 0xFF).u8(len(choices))
+    for c in choices:
+        w.u8(c.get("season", 1)).u8(c["animal"]).u8(c.get("biome", 0)).u8(c.get("species", 0))
+        w.u16(c.get("sub_species", 0)).u8(c.get("premium", 0)).u8(c.get("theme", 0)).u8(1)
+        w.string_s2c(c.get("item", "null"))
+    return w.bytes()
+
+
+def decode_upgrade_menu(data: bytes) -> dict:
+    r = PacketReader(data)
+    if r.u8() != OP_UPGRADE_MENU:
+        raise ValueError("not message 24")
+    out = {"spectator": r.u8() == 1, "session": r.u8(), "timeout": r.u8(), "level": r.u8(), "choices": []}
+    for _ in range(r.u8()):
+        out["choices"].append({"season": r.u8(), "animal": r.u8(), "biome": r.u8(), "species": r.u8(),
+                               "sub_species": r.u16(), "premium": r.u8(), "theme": r.u8(), "bought": r.u8() == 1,
+                               "item": r.string_s2c()})
+    if r.remaining:
+        raise ValueError("trailing bytes in message 24")
+    return out
+
+
+def parse_upgrade_choice(data: bytes) -> int:
+    if len(data) < 2 or data[0] != OP_UPGRADE_MENU:
+        raise ValueError("not an upgrade choice")
+    return data[1]
 
 
 def parse_chat(data: bytes) -> str:
@@ -571,6 +608,7 @@ class ClientView:
         self.player_count: int | None = None
         self.chats: list[tuple[int, str]] = []
         self.recharges: list[tuple[int, float]] = []
+        self.menus: list[dict] = []
 
     def feed(self, data: bytes) -> None:
         if not data:
@@ -598,6 +636,8 @@ class ClientView:
             r = PacketReader(data)
             r.u8()
             self.chats.append((r.u32(), r.string_s2c()))
+        elif data[0] == OP_UPGRADE_MENU:
+            self.menus.append(decode_upgrade_menu(data))
         elif data[0] == OP_ABIL_RECHARGE:
             r = PacketReader(data)
             r.u8()

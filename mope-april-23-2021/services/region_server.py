@@ -211,6 +211,14 @@ class RegionServer:
         if opcode in (gp.OP_ABIL_W_KEY, gp.OP_ABIL_S_KEY):
             self.world.use_ability(conn.ws, "w" if opcode == gp.OP_ABIL_W_KEY else "s", gp.parse_key(data))
             return False
+        if opcode == gp.OP_UPGRADE_MENU:
+            try:
+                index = gp.parse_upgrade_choice(data)
+            except ValueError:
+                return False
+            if self.world.choose_upgrade(conn.ws, index):
+                self.log.info("session=%s chose upgrade %d", conn.session_id, index)
+            return False
         if opcode == gp.OP_BOOST_KEY:
             self.world.set_boost(conn.ws, gp.parse_key(data))
             return False

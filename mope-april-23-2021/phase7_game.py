@@ -18,6 +18,7 @@ world object, while every effect is judged by what the archived client receives 
   G7  respawn: Continue + Play spawns again with part of the XP; every frame decoded cleanly
   G8  cursor: the animal faces the cursor within 1.5 deg and holds still with the cursor on its body
       (the server replays the client's 0.175 s camera easing and steers from the drawn animal)
+  G9  upgrade menu: S->C 24 opens the client's "Choose an upgrade" screen; key 2 picks the second animal
 """
 
 from __future__ import annotations
@@ -59,6 +60,7 @@ def test_config(config: dict) -> dict:
     for tier in g["evolution"][1:]:
         tier["xp"] = max(5, int(tier["xp"]) // 8)
     g["pumpkins"] = {"count": 0}
+    g["upgrade_menu"] = {"enabled": True, "timeout_s": 2}      # short, so a menu left open closes by itself
     return cfg
 
 
@@ -222,7 +224,11 @@ def run(config: dict, checks) -> None:
             game.pump(0.5)
             start_type = game.view.animal_type
             deadline = time.time() + 40
+            answered = 0
             while time.time() < deadline and len(game.view.animal_messages) < 2:
+                if len(game.view.menus) > answered:          # upgrade menu (S->C 24): take the first choice
+                    answered = len(game.view.menus)
+                    game.page.keyboard.press("1")
                 mine, food = game.view.me, None
                 if mine:
                     foods = [o for o in game.view.objects.values() if o["otype"] in (3, 35, 48, 49, 50, 36, 38, 60)]
@@ -269,6 +275,9 @@ def run(config: dict, checks) -> None:
                           len(game.view.recharges) > before and bool(bits & (1 << 6)) and bool(bits & (1 << 5))
                           and using,
                           f"recharges {game.view.recharges[before:]}, header bits {bits:08b}, usingAbility {using}")
+
+            game.pump(3, lambda: region.call(lambda: all(p.pending_choice is None for p in world.players.values())))
+            game.pump(0.5)
 
             # G5 social
             bot = Bot(region.port, "Chatty")
@@ -363,6 +372,26 @@ def run(config: dict, checks) -> None:
                           bool(facing) and max(facing) < 1.5 and drift is not None and drift < 0.5,
                           f"facing error max {max(facing) if facing else None:.2f} deg over {len(facing)} samples; "
                           f"drift with the cursor on the animal {drift if drift is None else round(drift, 2)} units")
+            # G9 the upgrade menu
+            game.pump(3, lambda: region.call(lambda: all(p.pending_choice is None for p in world.players.values())))
+            game.pump(0.5)
+            menus_before = len(game.view.menus)
+            mine = me()
+            region.call(lambda: setattr(mine, "xp", max(mine.xp, int(cfg["gameplay"]["evolution"][mine.tier + 1]["xp"]))))
+            game.pump(3, lambda: len(game.view.menus) > menus_before)
+            menu = game.view.menus[-1] if len(game.view.menus) > menus_before else None
+            shown = any("select timeout" in line for line in game.logs)
+            animals_before = len(game.view.animal_messages)
+            game.pump(0.4)
+            game.page.screenshot(path=str(OUT_DIR / "upgrade_menu.png"))
+            game.page.keyboard.press("2")
+            game.pump(2, lambda: len(game.view.animal_messages) > animals_before)
+            picked = game.view.animal_type
+            wanted = menu["choices"][1]["animal"] if menu and len(menu["choices"]) > 1 else None
+            checks.record("G9", "upgrade menu: S->C 24 opens the client's choice screen; key 2 picks the second animal",
+                          menu is not None and shown and wanted is not None and picked == wanted,
+                          f"choices {[c['animal'] for c in menu['choices']] if menu else None}, menu logged {shown}, "
+                          f"picked {picked} (wanted {wanted}); screenshot upgrade_menu.png")
             bot.close()
             game.close()
     finally:

@@ -96,6 +96,7 @@ class Player:
     chat_ready_at: float = 0.0
     team: int = 0
     hole_id: int = 0
+    pending_choice: dict | None = None    # open upgrade menu: tier, offered animals, deadline
 
 
 # The client eases its camera and every object from where it is drawn now to the newest server value over
@@ -183,6 +184,8 @@ class World:
         # goes out on every animal (property 108).
         self.teams = int(game.get("teams", 0))
         self.aim_compensation = bool(game.get("aim_compensation", True))
+        menu = game.get("upgrade_menu", {"enabled": True, "timeout_s": 10})
+        self.upgrade_menu = menu if menu and menu.get("enabled", True) else None
         self.aim_latency = float(game.get("aim_latency_s", 0.0))
         self.aim_dead_zone = float(game.get("aim_dead_zone", 0.5))   # fraction of the animal's radius
         self.terrain_config = game.get("terrain") or {}
@@ -496,7 +499,7 @@ class World:
                 self._predation(player, now)
         for player in list(self.players.values()):
             if player.conn_key in self.players:
-                self._maybe_evolve(player)
+                self._upgrade(player, now)
 
     def _speed(self, player: Player, now: float) -> float:
         speed = player.speed
@@ -646,14 +649,57 @@ class World:
         nxt = player.tier + 1
         return int(self.evolution[nxt]["xp"]) if nxt < len(self.evolution) else 0
 
-    def _maybe_evolve(self, player: Player) -> None:
+    def upgrade_choices(self, tier: int) -> list[int]:
+        """The animals a player may pick at a tier: the tier's animal in each biome, without repeats."""
+        entry = self.evolution[tier]
+        out = []
+        for key in ("land", "ocean", "arctic", "desert", "animal"):
+            if key in entry and int(entry[key]) not in out:
+                out.append(int(entry[key]))
+        return out
+
+    def _upgrade(self, player: Player, now: float) -> None:
+        """Reaching the next tier's XP: open the client's upgrade menu (S->C 24) when the tier offers more
+        than one animal, otherwise evolve at once. The menu times out into the animal of the current biome."""
+        pending = player.pending_choice
+        if pending is not None:
+            if now >= pending["deadline"]:
+                player.pending_choice = None
+                self._maybe_evolve(player)
+            return
+        nxt = player.tier + 1
+        if nxt >= len(self.evolution) or player.xp < int(self.evolution[nxt]["xp"]):
+            return
+        choices = self.upgrade_choices(nxt)
+        if not self.upgrade_menu or len(choices) < 2:
+            self._maybe_evolve(player)
+            return
+        timeout = float(self.upgrade_menu.get("timeout_s", 10))
+        player.pending_choice = {"tier": nxt, "choices": choices, "deadline": now + timeout}
+        rows = [{"animal": a, "biome": BIOMES[self.animal_home(a)], "season": player.entity.season}
+                for a in choices]
+        self.send(player.conn_key, gp.msg_upgrade_menu(rows, timeout=int(timeout), level=nxt + 1))
+
+    def choose_upgrade(self, conn_key, index: int) -> bool:
+        """C->S 24: the player clicked (or pressed the hotkey of) one of the offered animals."""
+        player = self.players.get(conn_key)
+        if player is None or player.pending_choice is None:
+            return False
+        choices = player.pending_choice["choices"]
+        if not 0 <= index < len(choices):
+            return False
+        player.pending_choice = None
+        self._maybe_evolve(player, animal=choices[index])
+        return True
+
+    def _maybe_evolve(self, player: Player, animal: int | None = None) -> None:
         nxt = player.tier + 1
         if nxt >= len(self.evolution) or player.xp < int(self.evolution[nxt]["xp"]):
             return
         tier = self.evolution[nxt]
         old = player.entity
         self.remove(old.id)
-        animal = self.tier_animal(nxt, player.biome)
+        animal = animal or self.tier_animal(nxt, player.biome)
         new = Entity(self.new_id(), gp.OTYPE_ANIMAL, old.x, old.y, float(tier["radius"]),
                      subtype=animal, angle=old.angle, nick=old.nick, biome=old.biome, flags=set(old.flags),
                      hp=old.hp)
@@ -663,6 +709,7 @@ class World:
         player.animal_type, player.speed = animal, float(tier["speed"])
         player.announce_animal, player.change_kind = True, 1
         player.w_ready_at = player.s_ready_at = 0.0
+        player.pending_choice = None
 
     # -- per-client updates ---------------------------------------------------------------------
     def animal_message(self, player: Player) -> bytes:

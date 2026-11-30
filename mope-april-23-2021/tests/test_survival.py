@@ -268,6 +268,47 @@ class AimTests(Base):
         self.assertAlmostEqual(m.at(0.275)[0], 275)
 
 
+class UpgradeMenuTests(Base):
+    def reach_tier_1(self):
+        player = self.spawn("a", "Picky", 2000, 1000)
+        player.xp = TIERS[1]["xp"]
+        self.step()
+        return player
+
+    def test_menu_offers_the_tier_in_every_biome(self):
+        player = self.reach_tier_1()
+        self.assertEqual(player.tier, 0)                       # waiting for the choice
+        menus = [gp.decode_upgrade_menu(m) for m in drain(self.world, "a") if m[0] == gp.OP_UPGRADE_MENU]
+        self.assertEqual(len(menus), 1)
+        menu = menus[0]
+        self.assertEqual([c["animal"] for c in menu["choices"]], [2, 16])
+        self.assertEqual([c["biome"] for c in menu["choices"]], [0, 1])
+        self.assertTrue(all(c["bought"] and c["item"] == "null" for c in menu["choices"]))
+        self.assertEqual((menu["timeout"], menu["level"], menu["spectator"]), (10, 2, False))
+        self.step()
+        self.assertFalse([m for m in drain(self.world, "a") if m[0] == gp.OP_UPGRADE_MENU])  # sent once
+
+    def test_choice_evolves_into_the_picked_animal(self):
+        player = self.reach_tier_1()
+        self.assertFalse(self.world.choose_upgrade("a", 7))
+        self.assertTrue(self.world.choose_upgrade("a", 1))
+        self.assertEqual((player.tier, player.animal_type), (1, 16))
+        self.assertFalse(self.world.choose_upgrade("a", 0))     # menu closed
+        self.assertEqual(gp.parse_upgrade_choice(bytes([24, 1])), 1)
+
+    def test_timeout_picks_the_biome_animal(self):
+        player = self.reach_tier_1()
+        self.step(1.0, 11)
+        self.assertEqual((player.tier, player.animal_type), (1, 2))
+
+    def test_menu_can_be_switched_off(self):
+        world = World(config(upgrade_menu={"enabled": False}), rng=random.Random(1), clock=self.clock)
+        player = world.spawn_player("a", "Auto", (1280, 800))
+        player.xp = TIERS[1]["xp"]
+        world.tick(0.1)
+        self.assertEqual(player.tier, 1)
+
+
 class TeamTests(unittest.TestCase):
     def test_teammates_do_not_eat_each_other_and_team_id_is_sent(self):
         clock = Clock()
